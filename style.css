@@ -38,20 +38,61 @@ main:focus { outline: none; }
 
 /* ---------- Latar ----------
    Layar lebar memakai gambar utuh. Layar tegak memakai dua potongan: langit di
-   atas dan masjid di bawah, supaya keduanya tetap terlihat di HP. */
+   atas dan masjid di bawah, supaya keduanya tetap terlihat di HP. Benda yang
+   bergerak ditaruh di atasnya oleh pasangLatar() di app.js. */
 .awan {
-  position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    url('latar-langit.webp') right 3rem / min(82vw, 34rem) auto no-repeat,
-    url('latar-tanah.webp') center bottom / 100% auto no-repeat,
-    linear-gradient(#c8eaf6, #d5f0f7 35%, #ebf6fc 60%, #f4fdfe);
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  background: linear-gradient(#c8eaf6, #d5f0f7 35%, #ebf6fc 60%, #f4fdfe);
 }
+.panggung { position: absolute; background-size: 100% 100%; }
+.panggung.langit { top: 3rem; right: 0; width: min(82vw, 34rem); aspect-ratio: 928 / 560; background-image: url('latar-langit.webp'); }
+.panggung.tanah { bottom: 0; left: 0; width: 100%; aspect-ratio: 1128 / 1032; background-image: url('latar-tanah.webp'); }
+.panggung.lebar { display: none; }
 @media (min-aspect-ratio: 1/1) {
-  .awan { background: url('latar.webp') center bottom / cover no-repeat, #c8eaf6; }
+  .panggung.langit, .panggung.tanah { display: none; }
+  .panggung.lebar {
+    display: block; bottom: 0; left: 50%; translate: -50% 0;
+    width: max(100vw, 100vh * 2688 / 1512); aspect-ratio: 2688 / 1512;
+    background-image: url('latar.webp');
+  }
 }
-/* Di halaman belajar latarnya dilembutkan supaya kartu lebih menonjol */
+/* Di halaman belajar latarnya dilembutkan dan benda kecil berhenti, supaya
+   anak tetap memperhatikan kartu. Matahari dan awan tetap bergerak pelan. */
 .awan::after { content: ''; position: absolute; inset: 0; background: rgb(240 250 255 / .45); }
 .beranda .awan::after { display: none; }
+body:not(.beranda) .benda:is(.apung, .ayunan, .layang, .kupu, .kelip) { animation-play-state: paused; }
+
+.benda {
+  position: absolute; background-image: url('latar-gerak.webp');
+  animation: 10s ease-in-out infinite alternate;
+}
+.benda.putar { animation-name: putar; animation-timing-function: linear; animation-direction: normal; }
+.benda.goyang { animation-name: goyang; }
+.benda.awan-kanan { animation-name: awan-kanan; }
+.benda.awan-kiri { animation-name: awan-kiri; }
+.benda.awan-tengah { animation-name: awan-tengah; }
+.benda.apung { animation-name: apung; }
+.benda.ayunan { animation-name: ayunan; }
+.benda.kelip { animation-name: kelip; }
+.benda.layang { animation-name: layang; transform-origin: 10% 95%; }
+.benda.kupu { animation-name: kupu; animation-direction: normal; }
+@keyframes putar { to { transform: rotate(360deg); } }
+@keyframes goyang { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+/* Awan di tepi hanya bergeser keluar layar, karena gambarnya terpotong di tepi */
+@keyframes awan-kanan { to { transform: translateX(26%); } }
+@keyframes awan-kiri { to { transform: translateX(-30%); } }
+@keyframes awan-tengah { from { transform: translateX(-16%); } to { transform: translateX(16%); } }
+@keyframes apung { from { transform: translateY(16%) rotate(-7deg); } to { transform: translateY(-16%) rotate(7deg); } }
+@keyframes ayunan { from { transform: translateY(12%) rotate(-14deg); } to { transform: translateY(-12%) rotate(14deg); } }
+@keyframes kelip { from { transform: scale(.6); } to { transform: scale(1.1); } }
+@keyframes layang { from { transform: rotate(-6deg); } to { transform: translate(8%, -7%) rotate(7deg); } }
+@keyframes kupu {
+  0%, 100% { transform: none; }
+  20% { transform: translate(35%, -30%) rotate(10deg); }
+  45% { transform: translate(70%, 5%) rotate(-6deg); }
+  70% { transform: translate(20%, 30%) rotate(8deg); }
+  85% { transform: translate(-15%, 10%) rotate(-8deg); }
+}
 
 .judul { margin: 0; font-weight: 800; }
 .bintang { background: var(--putih); border-radius: 999px; padding: .35rem .9rem; font-weight: 800; }

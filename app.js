@@ -1043,3 +1043,73 @@ addEventListener('hashchange', () => { tampilkanHalaman(); layar.focus({ prevent
 addEventListener('pagehide', mulaiSuara);
 document.addEventListener('visibilitychange', () => { if (document.hidden) mulaiSuara(); });
 tampilkanHalaman();
+
+/* ---------- Latar bergerak ----------
+   Benda di langit dipotong dari gambar latar dan dikumpulkan di latar-gerak.webp.
+   Tiap baris: x, y, lebar, tinggi di lembar itu; x, y di gambar latar utuh;
+   nama gerakan di style.css; lama gerakan dan titik mulainya (detik); lalu bila
+   perlu, letak khusus di potongan tanah supaya tidak tertutup tombol di HP. */
+const LEMBAR = [1200, 829];
+const BENDA = [
+  [0, 0, 344, 344, 2203, 78, 'putar', 90, 0], // sinar matahari
+  [479, 348, 216, 216, 2267, 142, 'goyang', 9, 0], // wajah matahari
+  [348, 0, 350, 286, 2338, 226, 'awan-kanan', 26, 0], // awan
+  [0, 603, 300, 162, 1806, 98, 'awan-tengah', 30, -11], // awan
+  [0, 348, 475, 251, 334, 76, 'awan-tengah', 36, -20], // awan
+  [702, 0, 340, 265, 0, 255, 'awan-kiri', 30, -6], // awan
+  [304, 603, 34, 120, 594, 474, 'apung', 9, -2, [215, 560]], // alif
+  [691, 603, 118, 102, 1992, 553, 'apung', 10, -6, [55, 325]], // ba
+  [813, 603, 118, 89, 536, 900, 'apung', 11, -4, [105, 478]], // ta
+  [456, 603, 120, 104, 1910, 866, 'apung', 9, -7], // tsa
+  [171, 769, 45, 59, 2239, 597, 'apung', 7, 0], // huruf A
+  [273, 769, 41, 58, 2285, 592, 'apung', 7, -2], // huruf B
+  [432, 769, 43, 57, 2327, 588, 'apung', 7, -4], // huruf C
+  [699, 348, 202, 187, 295, 572, 'layang', 10, -3], // layang-layang
+  [0, 769, 48, 60, 836, 161, 'ayunan', 7, -1], // nada
+  [318, 769, 49, 58, 496, 731, 'ayunan', 8, -5], // nada
+  [52, 769, 52, 60, 2566, 105, 'ayunan', 7, -3], // nada
+  [1031, 603, 58, 70, 2152, 683, 'ayunan', 8, -2], // nada
+  [533, 769, 49, 50, 196, 180, 'ayunan', 9, -4], // bintang
+  [108, 769, 59, 60, 413, 372, 'ayunan', 10, -1], // bintang
+  [1093, 603, 62, 63, 175, 579, 'ayunan', 9, -6], // bintang
+  [627, 769, 33, 33, 886, 122, 'ayunan', 8, -3], // bintang
+  [371, 769, 57, 58, 2107, 367, 'ayunan', 9, -2], // bintang
+  [586, 769, 37, 38, 2192, 464, 'ayunan', 8, -5], // bintang
+  [479, 769, 50, 51, 2461, 540, 'ayunan', 10, -7], // bintang
+  [220, 769, 49, 59, 394, 823, 'kelip', 5, -1], // kilau
+  [580, 603, 107, 103, 336, 942, 'kupu', 12, -3], // kupu-kupu
+  [935, 603, 92, 85, 1858, 1080, 'kupu', 14, -8], // kupu-kupu
+  [342, 603, 110, 110, 2480, 1200, 'kupu', 13, -5], // kupu-kupu
+];
+/* Bagian gambar utuh yang dipakai tiap panggung: x, y, lebar, tinggi */
+const PANGGUNG = {
+  lebar: [0, 0, 2688, 1512],
+  langit: [1760, 0, 928, 560],
+  tanah: [1560, 480, 1128, 1032],
+};
+
+function pasangLatar() {
+  const persen = (n) => `${+(n * 100).toFixed(3)}%`;
+  for (const [nama, [px, py, pw, ph]] of Object.entries(PANGGUNG)) {
+    const isi = BENDA.filter(([, , w, h, x, y, , , , tegak]) => {
+      const tx = x + w / 2, ty = y + h / 2;
+      if (nama === 'lebar') return true;
+      if (tegak) return nama === 'tanah';
+      // Di layar tegak tiap benda hanya muncul di satu potongan
+      return tx > px && (nama === 'langit' ? ty < 540 : ty >= 540);
+    });
+    $('.awan').append(el('div', { class: `panggung ${nama}` }, isi.map(([sx, sy, w, h, x, y, gerak, lama, mulai, tegak]) => {
+      const [kiri, atas] = nama === 'tanah' && tegak ? tegak : [x - px, y - py];
+      const benda = el('i', { class: `benda ${gerak}` });
+      Object.assign(benda.style, {
+        left: persen(kiri / pw), top: persen(atas / ph),
+        width: persen(w / pw), height: persen(h / ph),
+        backgroundSize: `${persen(LEMBAR[0] / w)} ${persen(LEMBAR[1] / h)}`,
+        backgroundPosition: `${persen(sx / (LEMBAR[0] - w))} ${persen(sy / (LEMBAR[1] - h))}`,
+        animationDuration: `${lama}s`, animationDelay: `${mulai}s`,
+      });
+      return benda;
+    })));
+  }
+}
+pasangLatar();

@@ -18,7 +18,7 @@ HTML, Tailwind CSS (CDN), dan JavaScript biasa. Tidak perlu proses build.
 | `app.js` | Suara, tampilan, kuis |
 | `data.js` | Semua materi. Tambah kata atau surah di sini |
 | `suara.js` | Rekaman hijaiyah dan kata Al-Qur'an |
-| `latar*.webp` | Gambar latar: layar lebar, serta langit dan masjid untuk layar tegak |
+| `latar*.webp` | Gambar latar: layar lebar, langit dan masjid untuk layar tegak, serta benda langit yang bergerak |
 | `LISENSI-SUARA.txt` | Sumber dan lisensi rekaman |
 
 ## Masuk dengan nama
