@@ -212,6 +212,41 @@ svg.isi { fill: currentColor; stroke-width: 1.5; }
 .nomor { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 999px; background: #a5e6b4; }
 .pemutar { position: sticky; bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 5; }
 
+/* ---------- Latihan Menulis ---------- */
+.kotak-tulis { position: relative; min-height: 5rem; padding: .25rem; }
+.kotak-tulis .baca { font-size: 2.25rem; line-height: 1.2; }
+.kotak-tulis .baca.panjang { font-size: 1.7rem; }
+.kotak-tulis .arab { font-size: 2.6rem; line-height: 1.7; }
+.kotak-tulis .arab.panjang { font-size: 2.1rem; line-height: 1.9; }
+.kotak-tulis .cap { position: absolute; top: -.35rem; right: -.2rem; font-size: 1.3rem; }
+.garis-kecil { width: 60%; height: 3.25rem; stroke-width: 70; }
+.contoh-tulis { min-height: 4rem; margin-bottom: 8px; }
+.contoh-tulis .arab { line-height: 1.5; }
+.wadah-papan { border-radius: 1.5rem; background: var(--putih); box-shadow: 0 8px 0 #b9cde6; margin-bottom: 1.25rem; overflow: hidden; }
+.papan {
+  display: block; width: 100%; height: clamp(15rem, 100dvh - 24.5rem, 34rem); fill: none; stroke-width: 0;
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; overflow: visible;
+}
+.papan.melebar { height: auto; max-height: clamp(15rem, 100dvh - 24.5rem, 34rem); }
+.putaran { display: flex; gap: .15rem; padding: .3rem .6rem; border-radius: 999px; background: var(--putih); }
+.putaran .titik { font-size: 1.25rem; }
+.papan .alas { stroke: #b9d9ee; stroke-width: 5; }
+.papan .putus { stroke-dasharray: 22 18; }
+.papan .contoh { fill: #dfe5ee; stroke: none; }
+.papan .contoh .garis { fill: none; stroke: #dfe5ee; }
+.papan .penuh { fill: var(--tinta-huruf); }
+.papan .penuh .garis { stroke: var(--tinta-huruf); }
+.papan .jejak { stroke: var(--tinta); opacity: .55; }
+.papan .panah { stroke: var(--tinta); stroke-width: 3.5; }
+.papan .penanda circle { fill: var(--sorot); stroke: var(--tinta); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.papan .penanda .denyut { fill: var(--sorot); stroke: none; opacity: .5; animation: riak 1.3s ease-out infinite; }
+@keyframes riak { to { transform: scale(1.9); opacity: 0; } }
+.papan .penanda text { fill: var(--tinta); stroke: none; text-anchor: middle; font-family: 'Baloo 2', system-ui, sans-serif; font-weight: 800; }
+.memperagakan .penuntun { visibility: hidden; }
+.tombol-papan { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 4rem; padding: .5rem; font-size: 1.15rem; }
+.tombol-papan:disabled { opacity: .55; }
+.tombol-papan.menunggu { animation: denyut 1.2s ease-in-out infinite; }
+
 /* ---------- Kuis ---------- */
 .pengeras { width: 9rem; height: 9rem; border-radius: 999px; }
 .pengeras svg { width: 4.5rem; height: 4.5rem; }

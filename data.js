@@ -757,6 +757,57 @@ const SURAH = [
   },
 ];
 
+/* ---------- Latihan Menulis ----------
+   Bentuk dan urutan goresan ada di tulis.js. Kata Latin baru bisa langsung
+   ditambahkan di sini. Huruf sambung dan kata Arab harus ada di GLIF_KATA. */
+const ABJAD = [...'abcdefghijklmnopqrstuvwxyz'];
+const CONTOH_INDO = {
+  a: ['ayam', '🐔'], b: ['bola', '⚽'], c: ['cicak', '🦎'], d: ['dadu', '🎲'], e: ['es', '🍦'], f: ['foto', '📷'],
+  g: ['gajah', '🐘'], h: ['harimau', '🐯'], i: ['ikan', '🐟'], j: ['jeruk', '🍊'], k: ['kucing', '🐱'], l: ['lebah', '🐝'],
+  m: ['mobil', '🚗'], n: ['nanas', '🍍'], o: ['ombak', '🌊'], p: ['pisang', '🍌'], q: ['quran', '📖'], r: ['roti', '🍞'],
+  s: ['sapi', '🐄'], t: ['topi', '🧢'], u: ['ular', '🐍'], v: ['vas', '🏺'], w: ['wortel', '🥕'], x: [], y: ['yoyo', '🪀'],
+  z: ['zebra', '🦓'],
+};
+const tulisIndo = (teks) => {
+  const [contoh, emoji] = CONTOH_INDO[teks.toLowerCase()];
+  return { teks, ucap: teks.toLowerCase(), contoh, emoji, bahasa: 'id-ID' };
+};
+const tulisInggris = (teks) => {
+  const b = INGGRIS_BUNYI.flatMap((k) => k.item).find((x) => x.teks === teks.toLowerCase());
+  return { ...b, teks };
+};
+const tulisAngka = (bahasa, nama) => nama.split(' ').map((ucap, i) => ({ teks: String(i), ucap, bahasa }));
+const tulisKata = ({ teks, emoji, bahasa }) => ({ teks, emoji, bahasa });
+
+const TULIS_INDO = [
+  { label: 'Garis', item: GARIS.map(([teks], garis) => ({ teks, garis, bahasa: 'id-ID' })) },
+  { label: 'abc', item: ABJAD.map(tulisIndo) },
+  { label: 'ABC', item: ABJAD.map((h) => tulisIndo(h.toUpperCase())) },
+  { label: '123', item: tulisAngka('id-ID', 'nol satu dua tiga empat lima enam tujuh delapan sembilan') },
+  { label: 'Suku kata', item: INDO_TERBUKA.flatMap((k) => k.item) },
+  { label: 'Kata', item: INDO_KATA.map(tulisKata) },
+];
+const TULIS_INGGRIS = [
+  { label: 'abc', item: ABJAD.map(tulisInggris) },
+  { label: 'ABC', item: ABJAD.map((h) => tulisInggris(h.toUpperCase())) },
+  { label: '123', item: tulisAngka('en-US', 'zero one two three four five six seven eight nine') },
+  { label: 'First words', item: INGGRIS_CVC.map(tulisKata) },
+  { label: 'Sight words', item: INGGRIS_SIGHT.map(tulisKata) },
+];
+const KATA_TULIS = 'مَا لَا لَنَا لَهَا قَالَ فِيْ لِيْ ذِيْ فِيْهَا ذُوْ بِهٖ لَهٗ عَلٰى كَيْفَ لَيْسَ يَوْمَ لَكُمْ لَهُمْ بَيْنِ عَيْنٍ خَيْرٌ اَحَدٌ نَارٌ كِتٰبٌ لَقَدْ يَلِدْ رَبِّكَ اِنَّهُمْ اللّٰهِ لِلّٰهِ';
+const TULIS_ARAB = [
+  ...['polos', 'fathah', 'kasrah', 'dammah'].map((tanda) => ({
+    label: TANDA[tanda].label, item: HIJAIYAH.map((h) => ({ arab: true, h, tanda })),
+  })),
+  // Satu huruf di awal, tengah, dan akhir. Huruf yang tidak menyambung ke kiri dilewati
+  { label: 'Sambung', item: HIJAIYAH.filter((h) => !'ادذرزو'.includes(h.huruf))
+    .map((h) => ({ arab: true, h, tanda: 'polos', teks: h.huruf.repeat(3) })) },
+  { label: 'Kata', item: KATA_TULIS.split(' ').map((teks) => {
+    const [, rekaman, latin] = JILID.flat().flatMap((x) => x.kata ?? []).find(([arab]) => arab === teks);
+    return { arab: true, teks, rekaman, latin };
+  }) },
+];
+
 /* ---------- Daftar modul ---------- */
 const MODUL = [
   {
@@ -766,6 +817,7 @@ const MODUL = [
       { judul: 'Suku Kata', ikon: 'ba', jenis: 'kelompok', kelompok: INDO_TERBUKA },
       { judul: 'Kata Pertama', ikon: '📖', jenis: 'kata', item: INDO_KATA },
       { judul: 'Kata ng dan ny', ikon: '🌸', jenis: 'kelompok', kelompok: INDO_TERTUTUP },
+      { judul: 'Latihan Menulis', ikon: '✏️', jenis: 'tulis', kelompok: TULIS_INDO },
     ],
   },
   {
@@ -774,6 +826,7 @@ const MODUL = [
       { judul: 'Letter Sounds', ikon: 's', jenis: 'kelompok', kelompok: INGGRIS_BUNYI },
       { judul: 'First Words', ikon: '🐱', jenis: 'kata', item: INGGRIS_CVC },
       { judul: 'Sight Words', ikon: 'the', jenis: 'kartu', item: INGGRIS_SIGHT },
+      { judul: 'Latihan Menulis', ikon: '✏️', jenis: 'tulis', kelompok: TULIS_INGGRIS },
     ],
   },
   {
@@ -783,10 +836,13 @@ const MODUL = [
         tanda: [['polos', 'fathah', 'kasrah', 'dammah']], awal: 'fathah' },
       { judul: 'Tanwin dan Mad', ikon: 'بًا', arab: true, jenis: 'hijaiyah',
         tanda: [['fathatain', 'kasratain', 'dammatain'], ['mad-a', 'mad-i', 'mad-u']], awal: 'fathatain' },
-      { judul: 'Surah Pendek', ikon: '📗', jenis: 'surah' },
+      { judul: 'Latihan Menulis', ikon: '✏️', jenis: 'tulis', kelompok: TULIS_ARAB },
     ],
   },
+  { id: 'surah', nama: 'Surah Pendek', ikon: '📗', warna: 'pink', level: [] },
   {
+    // Tidak tampil di halaman depan, dibuka lewat Ayo Mengaji
+    induk: 'ngaji',
     id: 'iqra', nama: 'Iqra 1 sampai 6', ikon: 'اِقْرَأْ', arab: true, warna: 'pink',
     level: ['١', '٢', '٣', '٤', '٥', '٦'].map((ikon, i) => ({
       judul: ['Huruf berfathah', 'Huruf sambung', 'Kasrah dan dammah', 'Tanwin dan sukun', 'Tasydid dan alif lam', 'Tajwid dalam ayat'][i],

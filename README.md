@@ -17,8 +17,10 @@ HTML, Tailwind CSS (CDN), dan JavaScript biasa. Tidak perlu proses build.
 | `style.css` | Warna, balok, animasi |
 | `app.js` | Suara, tampilan, kuis |
 | `data.js` | Semua materi. Tambah kata atau surah di sini |
+| `tulis.js` | Bentuk huruf dan urutan goresan untuk Latihan Menulis |
 | `suara.js` | Rekaman hijaiyah dan kata Al-Qur'an |
 | `latar*.webp` | Gambar latar: layar lebar, langit dan masjid untuk layar tegak, serta benda langit yang bergerak |
+| `favicon.png`, `ikon-*.png`, `manifest.webmanifest` | Ikon tab browser dan ikon di layar utama HP |
 | `LISENSI-SUARA.txt` | Sumber dan lisensi rekaman |
 
 ## Masuk dengan nama
@@ -38,6 +40,12 @@ Nama dan bintang hanya tersimpan di browser perangkat itu, tidak dikirim ke mana
 Taruh MP3 di `audio/hijaiyah/`, lalu ubah `pakaiRekamanSendiri` menjadi `true` di `data.js`.
 Nama file: `ba.mp3` untuk nama huruf, `ba-fathah.mp3`, `ba-kasrah.mp3`, `ba-dammah.mp3` untuk bunyinya.
 Awalan tiap huruf ada di kolom `file` pada daftar `HIJAIYAH`. File yang belum ada memakai rekaman bawaan.
+
+## Latihan Menulis
+
+Ada di Baca Indonesia, Baca Inggris, dan Ayo Mengaji. Daftar latihannya ada di `data.js` (`TULIS_INDO`, `TULIS_INGGRIS`, `TULIS_ARAB`).
+Bentuk huruf berasal dari font Andika dan Scheherazade New (SIL Open Font License).
+Urutan goresan mengikuti cara yang umum diajarkan. Bila sekolah atau guru mengajarkan urutan lain, ubah kolom `g` di `tulis.js`.
 
 ## Iqra 1 sampai 6
 

@@ -34,6 +34,8 @@ const IKON = {
   henti: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
   hapus: '<path d="M6 6l12 12M18 6L6 18"/>',
   lanjut: '<path d="M9 5l7 7-7 7"/>',
+  ulang: '<path d="M5 12a7 7 0 107-7H7M10.500 1.500L7 5l3.500 3.500"/>',
+  beres: '<path d="M5 13l4.500 4.500L19 7"/>',
 };
 function ikon(nama, isi = false) {
   const t = document.createElement('template');
@@ -60,10 +62,12 @@ let daftarAnak = simpan.baca('anak', []);
 let anak = daftarAnak.find((n) => n === simpan.baca('anak-aktif', null));
 let jumlahBintang = 0;
 let iqraSelesai = new Set();
+let tulisSelesai = new Set();
 
 function muatKemajuan() {
   jumlahBintang = anak ? simpan.baca(`bintang/${anak}`, 0) : 0;
   iqraSelesai = new Set(anak ? simpan.baca(`iqra/${anak}`, []) : []);
+  tulisSelesai = new Set(anak ? simpan.baca(`tulis/${anak}`, []) : []);
   $('#jumlah-bintang').textContent = jumlahBintang;
   $('.bintang').hidden = !anak;
 }
@@ -92,6 +96,7 @@ function hapusAnak(nama) {
   simpan.tulis('anak', daftarAnak);
   simpan.hapus(`bintang/${nama}`);
   simpan.hapus(`iqra/${nama}`);
+  simpan.hapus(`tulis/${nama}`);
   if (anak === nama) { anak = undefined; simpan.hapus('anak-aktif'); }
   muatKemajuan();
 }
@@ -474,7 +479,8 @@ const kartuUntuk = (b, i) => (b.potongan ? kartuKata(b, i) : kartuBunyi(b, i));
 
 /* =====================================================================
    HALAMAN
-   Alamat: #/  #/masuk  #/indo  #/indo/2  #/ngaji/3/112  #/iqra/2/5  #/kuis  #/kuis/indo  #/kuis/indo/2
+   Alamat: #/  #/masuk  #/indo  #/indo/2  #/indo/5/2-7 (menulis)  #/surah/112  #/iqra/2/5
+           #/kuis  #/kuis/indo  #/kuis/indo/2
    ===================================================================== */
 const pilihanTerakhir = {}; // kelompok atau harakat yang terakhir dibuka di tiap level
 
@@ -534,7 +540,7 @@ function halamanBeranda() {
         el('p', { class: 'text-xl' }, 'Mau belajar apa?'),
         el('a', { href: '#/masuk', class: 'ganti-nama mt-2 inline-flex items-center' }, 'Ganti nama'))),
     el('div', { class: 'grid grid-cols-2 gap-3 sm:gap-4' },
-      MODUL.map((m) => el('a', {
+      MODUL.filter((m) => !m.induk).map((m) => el('a', {
         href: `#/${m.id}`,
         class: `balok ${m.warna} flex flex-col items-center gap-2 p-3 text-center sm:flex-row sm:gap-4 sm:p-4 sm:text-left`,
       }, ikonBalok(m), el('span', { class: 'judul text-xl leading-tight sm:text-2xl' }, m.nama)))),
@@ -550,18 +556,21 @@ const tombolKuis = (href) => el('a', {
 }, ikon('suara'), 'Tebak Suara');
 
 function halamanModul(m) {
+  const kartu = (href, x, i, label, judul) => el('a', { href, class: `balok ${warna(i)} flex items-center gap-4 p-4` },
+    ikonBalok(x), el('span', {},
+      label && el('span', { class: 'block text-base' }, label),
+      el('span', { class: 'judul block text-2xl leading-tight' }, judul)));
+  const anakModul = MODUL.filter((x) => x.induk === m.id);
   layar.append(
-    el('div', { class: 'grid gap-4 sm:grid-cols-2' }, m.level.map((lv, i) => el('a', {
-      href: `#/${m.id}/${i + 1}`, class: `balok ${warna(i)} flex items-center gap-4 p-4`,
-    }, ikonBalok(lv), el('span', {},
-      el('span', { class: 'block text-base' }, lv.label ?? `Level ${i + 1}`),
-      el('span', { class: 'judul block text-2xl leading-tight' }, lv.judul))))),
+    el('div', { class: 'grid gap-4 sm:grid-cols-2' },
+      m.level.map((lv, i) => kartu(`#/${m.id}/${i + 1}`, lv, i, lv.label ?? (lv.jenis !== 'tulis' && `Level ${i + 1}`), lv.judul)),
+      anakModul.map((x, i) => kartu(`#/${x.id}`, x, m.level.length + i, '', x.nama))),
     tombolKuis(`#/kuis/${m.id}`));
 }
 
 function halamanLevel(m, nomor) {
   const lv = m.level[nomor - 1];
-  if (lv.jenis === 'surah') return halamanDaftarSurah();
+  if (lv.jenis === 'tulis') return halamanDaftarTulis(m, nomor, lv);
   if (lv.jenis === 'iqra') return halamanJilid(m, nomor, lv);
   if (lv.jenis === 'hijaiyah') halamanHijaiyah(m, nomor, lv);
   else if (lv.jenis === 'kelompok') halamanKelompok(m, nomor, lv);
@@ -671,7 +680,7 @@ async function putarMurottal(surah, ayat, global, g) {
 
 function halamanDaftarSurah() {
   layar.append(el('div', { class: 'grid gap-4 sm:grid-cols-2' }, SURAH.map((s, i) => el('a', {
-    href: `#/ngaji/3/${s.nomor}`, class: `balok ${warna(i)} flex items-center justify-between gap-3 p-5`,
+    href: `#/surah/${s.nomor}`, class: `balok ${warna(i)} flex items-center justify-between gap-3 p-5`,
   }, el('span', {},
     el('span', { class: 'judul block text-2xl leading-tight' }, s.nama),
     el('span', { class: 'block text-base' }, `${s.arti}, ${s.ayat.length} ayat`)),
@@ -841,18 +850,466 @@ function halamanIqra(m, nomor, lv, ke) {
 }
 
 /* =====================================================================
+   LATIHAN MENULIS
+   Tiap huruf ditulis beberapa putaran: menebalkan dengan panah, menebalkan
+   tanpa panah, lalu menulis sendiri. Huruf lepas mengikuti urutan goresan di
+   tulis.js. Huruf sambung dan kata Arab ditebalkan bebas dari kanan ke kiri.
+   ===================================================================== */
+const TINTA = ['#f0644d', '#2e97e6', '#33ab5b', '#8f6cf0', '#ea5fa3', '#e59400'];
+const teksTulis = (x) => (x.arab ? x.teks ?? tulisHijaiyah(x.h, x.tanda) : x.teks);
+const latinTulis = (x) => x.latin ?? latinHijaiyah(x.h, x.tanda);
+const bunyikanTulis = async (x, g) => {
+  if (x.rekaman) return bunyikanRekaman(`k-${x.rekaman}`, g);
+  if (x.arab) return bunyikanHijaiyah(x.h, x.tanda, g);
+  await bunyikanTeks(x, g);
+  if (x.contoh && masihGiliran(g)) await bicara(x.contoh, x.bahasa);
+};
+
+function halamanDaftarTulis(m, nomor, lv) {
+  const kunci = `${m.id}/${nomor}`;
+  const isi = el('div');
+  const keping = lv.kelompok.map((k, i) => el('button', { class: 'keping baca', onclick: () => pilih(i) }, k.label));
+  const deret = el('div', { class: 'deret relative -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-2 pt-1' }, keping);
+  const pilih = (i) => {
+    pilihanTerakhir[kunci] = i;
+    keping.forEach((k, n) => k.setAttribute('aria-pressed', n === i));
+    deret.scrollTo({ left: keping[i].offsetLeft - deret.clientWidth / 2 + keping[i].offsetWidth / 2, behavior: 'smooth' });
+    const { item } = lv.kelompok[i];
+    const arab = item[0].arab;
+    const panjang = item.some((x) => teksTulis(x).length > 3 || x.rekaman);
+    isi.replaceChildren(el('div', {
+      class: `grid gap-3 ${panjang ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-4 sm:grid-cols-7'}`, dir: arab ? 'rtl' : false,
+    }, item.map((x, n) => {
+      const selesai = tulisSelesai.has(`${kunci}/${i + 1}-${n + 1}`);
+      return el('a', {
+        href: `#/${kunci}/${i + 1}-${n + 1}`, class: `balok kotak-tulis ${warna(n)} grid place-items-center`,
+        'aria-label': `${arab ? latinTulis(x) : x.teks}${selesai ? ', selesai' : ''}`,
+      },
+      x.garis !== undefined ? gambarKecil(x) : el('span', { class: `${arab ? 'arab' : 'baca'} ${panjang ? 'panjang' : ''}`, lang: arab ? 'ar' : x.bahasa }, teksTulis(x)),
+      selesai && el('span', { class: 'cap', 'aria-hidden': 'true' }, '⭐'));
+    })));
+  };
+  layar.append(deret, isi);
+  pilih(pilihanTerakhir[kunci] ?? 0);
+}
+
+/* ---------- Gambar ---------- */
+function svg(tag, atribut = {}, ...isi) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(atribut)) e.setAttribute(k, v);
+  e.append(...isi);
+  return e;
+}
+const uraiTitik = (teks) => teks.split(' ').map((t) => t.split(',').map(Number));
+const keJalur = (titik) => `M${titik.map((t) => t.join(' ')).join('L')}${titik.length === 1 ? 'h.01' : ''}`;
+
+/* Menyatukan bentuk dan goresan: { kotak, bentuk: [d, dx, dy], goresan: [{ titik, tebal }], alas } */
+function susunTulisan(x) {
+  const geser = (titik, dx, dy) => titik.map(([a, b]) => [a + dx, b + dy]);
+  if (x.garis !== undefined) {
+    const goresan = GARIS[x.garis][1].map((g) => ({ titik: uraiTitik(g), tebal: 90 }));
+    const semua = goresan.flatMap((g) => g.titik);
+    const [a, b] = [semua.map((t) => t[0]), semua.map((t) => t[1])];
+    return { kotak: [Math.min(...a), Math.min(...b), Math.max(...a), Math.max(...b)], bentuk: [], goresan };
+  }
+  if (x.arab && x.teks) {
+    const { k, b } = GLIF_KATA[x.teks];
+    return { kotak: k, bentuk: [[b, 0, 0]], alas: [0] };
+  }
+  if (x.arab) {
+    const huruf = GLIF[x.h.huruf];
+    const hasil = { kotak: [...huruf.k], bentuk: [[huruf.b, 0, 0]], alas: [0], goresan: huruf.g.map((g) => ({ titik: uraiTitik(g), tebal: huruf.t })) };
+    if (x.tanda !== 'polos') {
+      const [dx, dy] = huruf.h[x.tanda];
+      const titik = geser(uraiTitik(GLIF[x.tanda].g[0]), dx, dy);
+      hasil.bentuk.push([GLIF[x.tanda].b, dx, dy]);
+      hasil.goresan.push({ titik, tebal: 90 });
+      for (const [a, b] of titik) {
+        const k = hasil.kotak;
+        hasil.kotak = [Math.min(k[0], a - 50), Math.min(k[1], b - 50), Math.max(k[2], a + 50), Math.max(k[3], b + 50)];
+      }
+    }
+    return hasil;
+  }
+  const hasil = { bentuk: [], goresan: [], alas: [0, -500] };
+  let maju = 0;
+  let bawah = 20;
+  for (const h of x.teks) {
+    const huruf = GLIF[h];
+    hasil.bentuk.push([huruf.b, maju, 0]);
+    hasil.goresan.push(...huruf.g.map((g) => ({ titik: geser(uraiTitik(g), maju, 0), tebal: huruf.t })));
+    bawah = Math.max(bawah, huruf.k[3]);
+    maju += huruf.l;
+  }
+  hasil.kotak = [0, -760, maju, bawah];
+  return hasil;
+}
+
+function gambarKecil(x) {
+  const { kotak: [a, b, c, d], goresan } = susunTulisan(x);
+  return svg('svg', { class: 'garis-kecil', viewBox: `${a - 60} ${b - 60} ${c - a + 120} ${d - b + 120}`, 'aria-hidden': 'true' },
+    ...goresan.map((g) => svg('path', { d: keJalur(g.titik) })));
+}
+
+/* Titik-titik rapat di sepanjang goresan, untuk mengikuti jari */
+function rapatkan(titik, jarak = 6) {
+  const hasil = [titik[0]];
+  for (let i = 1; i < titik.length; i++) {
+    const [[ax, ay], [bx, by]] = [titik[i - 1], titik[i]];
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / jarak));
+    for (let k = 1; k <= n; k++) hasil.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]);
+  }
+  return hasil;
+}
+
+/* ---------- Papan ----------
+   mode: 'panah', 'samar', atau 'sendiri'. beres() dipanggil saat tulisan selesai. */
+let nomorPapan = 0;
+function papanTulis(x, mode, tinta, beres) {
+  const { kotak: [x0, y0, x1, y1], bentuk, goresan, alas = [] } = susunTulisan(x);
+  const tepi = 90;
+  const lebar = Math.max(x1 - x0 + tepi * 2, 760);
+  const tinggi = Math.max(y1 - y0 + tepi * 2, lebar * 0.6);
+  const kiri = (x0 + x1 - lebar) / 2;
+  const atas = (y0 + y1 - tinggi) / 2;
+  const id = `bentuk-${++nomorPapan}`;
+  const buatBentuk = () => bentuk.map(([d, dx, dy]) => svg('path', { d, transform: `translate(${dx} ${dy})` }));
+  const garisTebal = (g, kelas) => svg('path', { d: keJalur(g.titik), class: kelas, 'stroke-width': g.tebal });
+  const contohHuruf = svg('g', { class: 'contoh' }, ...(bentuk.length ? buatBentuk() : goresan.map((g) => garisTebal(g, 'garis'))));
+  const cat = svg('g', { stroke: tinta, fill: 'none' });
+  if (bentuk.length && mode !== 'sendiri') cat.setAttribute('clip-path', `url(#${id})`);
+  const penuntun = svg('g', { class: 'penuntun' });
+  const papan = svg('svg', {
+    class: 'papan', viewBox: `${kiri} ${atas} ${lebar} ${tinggi}`, role: 'img', 'aria-label': `Papan tulis ${x.arab ? latinTulis(x) : x.teks}`,
+  },
+  svg('defs', {}, svg('clipPath', { id }, ...buatBentuk())),
+  ...alas.map((y, i) => svg('line', { class: i ? 'alas putus' : 'alas', x1: -9999, x2: 9999, y1: y, y2: y })),
+  contohHuruf, cat, penuntun);
+  if (lebar / tinggi > 1.3) { // kata panjang: papan pendek, tulisan memenuhi lebarnya
+    papan.classList.add('melebar');
+    papan.style.aspectRatio = `${lebar} / ${tinggi}`;
+  }
+  if (mode === 'sendiri') contohHuruf.setAttribute('visibility', 'hidden');
+
+  const perPiksel = () => 1 / (papan.getScreenCTM()?.a || 1); // satuan gambar tiap piksel layar
+  const posisi = (e) => {
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(papan.getScreenCTM().inverse());
+    return [p.x, p.y];
+  };
+  const jarak = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  let selesai = false;
+  const tamat = () => {
+    selesai = true;
+    penuntun.replaceChildren();
+    if (mode !== 'sendiri') contohHuruf.classList.add('penuh');
+    contohHuruf.style.setProperty('--tinta-huruf', tinta);
+    beres();
+  };
+  const penanda = (titik, nomor) => {
+    const r = 21 * perPiksel();
+    const g = svg('g', { class: 'penanda', transform: `translate(${titik[0]} ${titik[1]})` }, svg('circle', { class: 'denyut', r }), svg('circle', { r }));
+    if (nomor) {
+      const t = svg('text', { 'font-size': r * 1.2, dy: r * 0.42 });
+      t.textContent = nomor;
+      g.append(t);
+    }
+    return g;
+  };
+
+  let turun; let gerak; let angkat = () => {};
+  let peraga = null;
+
+  if (mode === 'sendiri') {
+    // Bebas menulis, tanpa dinilai
+    let jalur = null;
+    let titik = [];
+    turun = (p) => {
+      titik = [p];
+      jalur = svg('path', { d: keJalur(titik), 'stroke-width': goresan ? Math.min(goresan[0].tebal, 80) : 60 });
+      cat.append(jalur);
+      papan.dispatchEvent(new Event('ditulis'));
+    };
+    gerak = (p) => { titik.push(p); jalur.setAttribute('d', keJalur(titik)); };
+  } else if (goresan) {
+    // Mengikuti goresan satu per satu
+    let ke = 0;
+    let langkah = 0;
+    let rapat = [];
+    let isi = null;
+    let mulai = null;
+    const toleransi = () => Math.max(34 * perPiksel(), goresan[ke].tebal * 0.6);
+    const isiSampai = (jalur, n, total) => jalur.setAttribute('stroke-dashoffset', 1 - n / Math.max(total, 1));
+    const jalurIsi = (g) => svg('path', {
+      d: keJalur(g.titik), 'stroke-width': bentuk.length ? g.tebal * 1.1 : g.tebal, pathLength: 1, 'stroke-dasharray': '1 2', 'stroke-dashoffset': 1,
+    });
+    const siapkan = () => {
+      const g = goresan[ke];
+      rapat = rapatkan(g.titik);
+      langkah = 0;
+      isi = jalurIsi(g);
+      isi.setAttribute('visibility', 'hidden');
+      cat.append(isi);
+      mulai = penanda(g.titik[0], goresan.length > 1 ? ke + 1 : '');
+      penuntun.replaceChildren(mulai);
+      if (mode === 'panah' && rapat.length > 12) {
+        const u = perPiksel();
+        const tanda = [svg('path', { class: 'jejak', d: keJalur(g.titik), 'stroke-width': 3 * u, 'stroke-dasharray': `${u} ${9 * u}` })];
+        const banyak = Math.max(1, Math.min(6, Math.round(rapat.length * 6 / (75 * u))));
+        for (let i = 1; i <= banyak; i++) {
+          const n = Math.min(rapat.length - 1, Math.round(rapat.length * i / (banyak + 0.35)));
+          const [a, b] = [rapat[Math.max(0, n - 5)], rapat[n]];
+          const sudut = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+          tanda.push(svg('path', { class: 'panah', d: 'M-8-7L0 0-8 7', transform: `translate(${b[0]} ${b[1]}) rotate(${sudut}) scale(${u})` }));
+        }
+        penuntun.prepend(...tanda);
+      }
+    };
+    const goresanBeres = () => {
+      isi.setAttribute('visibility', 'visible');
+      isiSampai(isi, 1, 1);
+      ke++;
+      if (ke === goresan.length) { tamat(); return; }
+      nada([660], 0.12);
+      siapkan();
+    };
+    const majukan = (p) => {
+      const batas = toleransi();
+      const jendela = Math.ceil(Math.max(batas * 1.2, 90) / 6);
+      let terdekat = -1;
+      let jarakTerdekat = batas;
+      for (let i = langkah; i <= Math.min(rapat.length - 1, langkah + jendela); i++) {
+        const j = jarak(p, rapat[i]);
+        if (j < jarakTerdekat) { jarakTerdekat = j; terdekat = i; }
+      }
+      if (terdekat < 0) return false;
+      if (terdekat > langkah) {
+        langkah = terdekat;
+        isi.setAttribute('visibility', 'visible');
+        isiSampai(isi, langkah, rapat.length - 1);
+        mulai.setAttribute('transform', `translate(${rapat[langkah].join(' ')})`);
+      }
+      // Ujung goresan cukup didekati
+      if (langkah >= rapat.length - 1 - Math.min(5, rapat.length * 0.1)) { goresanBeres(); return false; }
+      return true;
+    };
+    let lalu = null;
+    turun = (p) => { lalu = p; if (rapat.length === 1) { if (jarak(p, rapat[0]) < toleransi() * 1.3) goresanBeres(); return false; } return majukan(p) || undefined; };
+    gerak = (p) => {
+      // Jari yang cepat melompat jauh, jadi lintasannya diisi dulu
+      const n = Math.ceil(jarak(lalu, p) / 25);
+      const awal = lalu;
+      lalu = p;
+      const keSekarang = ke;
+      for (let i = 1; i <= n && ke === keSekarang && !selesai; i++) {
+        majukan([awal[0] + (p[0] - awal[0]) * i / n, awal[1] + (p[1] - awal[1]) * i / n]);
+      }
+      return ke === keSekarang; // goresan berikutnya dimulai dengan mengangkat jari
+    };
+    // Memperagakan semua goresan, lalu papan kembali seperti semula
+    peraga = async () => {
+      papan.classList.add('memperagakan');
+      const lapis = svg('g', { stroke: tinta, fill: 'none', opacity: 0.75 });
+      if (bentuk.length) lapis.setAttribute('clip-path', `url(#${id})`);
+      const pena = penanda([0, 0]);
+      papan.append(lapis, pena);
+      for (const g of goresan) {
+        const r = rapatkan(g.titik);
+        const j = jalurIsi(g);
+        lapis.append(j);
+        const lama = r.length === 1 ? 350 : Math.min(2600, Math.max(700, r.length * 9));
+        const t0 = performance.now();
+        await new Promise((lanjut) => {
+          const bingkai = (t) => {
+            if (!papan.isConnected) return; // halaman sudah berganti
+            const n = Math.min(1, Math.max(0, (t - t0) / lama));
+            const i = Math.round(n * (r.length - 1));
+            pena.setAttribute('transform', `translate(${r[i].join(' ')})`);
+            isiSampai(j, n, 1);
+            if (n < 1) requestAnimationFrame(bingkai); else lanjut();
+          };
+          requestAnimationFrame(bingkai);
+        });
+        await jeda(220);
+      }
+      await jeda(500);
+      lapis.remove();
+      pena.remove();
+      papan.classList.remove('memperagakan');
+    };
+    papan.siapkan = siapkan;
+  } else {
+    // Kata Arab: ditebalkan bebas sampai semua bagian terisi
+    const bagian = bentuk.flatMap(([d]) => d.split(/(?=M)/)).map((d) => ({ bidang: new Path2D(d), titik: [] }));
+    const utuh = new Path2D(bentuk[0][0]);
+    const uji = document.createElement('canvas').getContext('2d');
+    for (let a = x0; a <= x1; a += 16) {
+      for (let b = y0; b <= y1; b += 16) {
+        if (!uji.isPointInPath(utuh, a, b)) continue;
+        bagian.find((s) => uji.isPointInPath(s.bidang, a, b))?.titik.push({ p: [a, b], kena: false });
+      }
+    }
+    const semua = bagian.filter((s) => s.titik.length);
+    const jari = () => Math.max(20 * perPiksel(), 48);
+    let jalur = null;
+    let titik = [];
+    const tunjuk = () => {
+      const sisa = semua.filter((s) => s.titik.filter((t) => t.kena).length < s.titik.length * 0.85).flatMap((s) => s.titik.filter((t) => !t.kena));
+      if (!sisa.length) { tamat(); return; }
+      penuntun.replaceChildren(penanda(sisa.reduce((a, b) => (b.p[0] > a.p[0] ? b : a)).p));
+    };
+    const kenai = (p) => {
+      const r = jari();
+      for (const s of semua) for (const t of s.titik) if (!t.kena && jarak(t.p, p) < r) t.kena = true;
+    };
+    turun = (p) => {
+      penuntun.replaceChildren();
+      titik = [p];
+      jalur = svg('path', { d: keJalur(titik), 'stroke-width': jari() * 2 });
+      cat.append(jalur);
+      kenai(p);
+    };
+    gerak = (p) => {
+      const awal = titik.at(-1);
+      const n = Math.ceil(jarak(awal, p) / 20);
+      for (let i = 1; i <= n; i++) kenai([awal[0] + (p[0] - awal[0]) * i / n, awal[1] + (p[1] - awal[1]) * i / n]);
+      titik.push(p);
+      jalur.setAttribute('d', keJalur(titik));
+    };
+    angkat = tunjuk;
+    papan.siapkan = tunjuk;
+  }
+
+  let aktif = null;
+  const lepas = (e) => {
+    if (e.pointerId !== aktif) return;
+    aktif = null;
+    if (!selesai) angkat();
+  };
+  papan.addEventListener('pointerdown', (e) => {
+    if (selesai || aktif !== null || papan.classList.contains('memperagakan')) return;
+    e.preventDefault();
+    if (turun(posisi(e)) === false) return;
+    aktif = e.pointerId;
+    try { papan.setPointerCapture(e.pointerId); } catch { /* jari sudah terangkat */ }
+  });
+  papan.addEventListener('pointermove', (e) => {
+    if (selesai || e.pointerId !== aktif) return;
+    for (const t of e.getCoalescedEvents?.() ?? []) if (aktif !== null && !selesai && gerak(posisi(t)) === false) aktif = null;
+    if (aktif !== null && !selesai && gerak(posisi(e)) === false) aktif = null;
+  });
+  papan.addEventListener('pointerup', lepas);
+  papan.addEventListener('pointercancel', lepas);
+
+  return {
+    papan, peraga,
+    siapkan: () => papan.siapkan?.(), // dipanggil setelah papan tampil, sebab butuh ukuran layar
+    bandingkan() { selesai = true; contohHuruf.setAttribute('visibility', 'visible'); },
+  };
+}
+
+function halamanTulis(m, nomor, lv, kelompok, ke) {
+  const { item } = lv.kelompok[kelompok - 1];
+  const x = item[ke - 1];
+  const kunci = `${m.id}/${nomor}/${kelompok}-${ke}`;
+  pilihanTerakhir[`${m.id}/${nomor}`] = kelompok - 1; // tombol kembali membuka kelompok ini
+  const kataUtuh = Boolean(x.arab ? x.teks : x.garis === undefined && x.teks.length > 1);
+  const mode = x.garis !== undefined ? ['panah', 'samar'] : kataUtuh ? ['panah', 'sendiri'] : ['panah', 'samar', 'sendiri'];
+  const AJAKAN = {
+    panah: x.arab && x.teks ? 'Tebalkan dari kanan ke kiri' : 'Ikuti panahnya', samar: 'Sekali lagi, tanpa panah', sendiri: 'Sekarang tulis sendiri',
+  };
+  let putaran = 0;
+  let papan;
+
+  const dengar = async () => { const g = mulaiSuara(); await sambilMenyala(tombolDengar, bunyikanTulis(x, g)); };
+  const tombolDengar = el('button', { class: 'balok polos contoh-tulis flex items-center gap-3 px-4 py-2', 'aria-label': 'Dengarkan', onclick: dengar },
+    ikon('suara'),
+    x.garis !== undefined ? el('span', { class: 'baca text-2xl' }, x.teks)
+      : el('span', { class: x.arab ? 'arab text-4xl' : 'baca text-4xl', lang: x.arab ? 'ar' : x.bahasa }, teksTulis(x)),
+    x.arab && el('span', { class: 'baca text-xl', dir: 'ltr' }, latinTulis(x)),
+    x.emoji && el('span', { class: 'text-3xl', 'aria-hidden': 'true' }, x.emoji),
+    x.contoh && el('span', { class: 'baca text-xl', lang: x.bahasa }, x.contoh));
+  const ajakan = el('p', { class: 'catatan text-center', role: 'status' });
+  const titik = mode.map(() => el('span', { class: 'titik' }, '✏️'));
+  const wadah = el('div', { class: 'wadah-papan' });
+
+  const ulang = el('button', { class: 'balok polos tombol-papan', onclick: () => mulai(putaran) }, ikon('ulang'), 'Ulang');
+  const contoh = el('button', {
+    class: 'balok biru tombol-papan',
+    onclick: async () => { contoh.disabled = true; mulai(putaran); await papan.peraga(); contoh.disabled = false; },
+  }, ikon('putar', true), 'Contoh');
+  const beres = el('button', { class: 'balok hijau tombol-papan', onclick: () => tamatSendiri() }, ikon('beres'), 'Selesai');
+  const terakhir = ke === item.length;
+  const lanjut = el('a', {
+    class: 'balok kuning tombol-papan', href: terakhir ? `#/${m.id}/${nomor}` : `#/${m.id}/${nomor}/${kelompok}-${ke + 1}`,
+  }, 'Lanjut', ikon('lanjut'));
+
+  const mulai = (n) => {
+    putaran = n;
+    ajakan.textContent = AJAKAN[mode[n]];
+    titik.forEach((t, i) => t.classList.toggle('dapat', i < n));
+    papan = papanTulis(x, mode[n], TINTA[(ke - 1 + n) % TINTA.length], putaranBeres);
+    wadah.replaceChildren(papan.papan);
+    papan.siapkan();
+    const sendiri = mode[n] === 'sendiri';
+    contoh.hidden = sendiri || !papan.peraga;
+    beres.hidden = !sendiri;
+    lanjut.hidden = sendiri;
+    lanjut.classList.remove('menunggu');
+    if (sendiri) {
+      beres.disabled = true;
+      papan.papan.addEventListener('ditulis', () => { beres.disabled = false; }, { once: true });
+    }
+  };
+  const tamatSendiri = () => {
+    beres.disabled = true;
+    papan.bandingkan(); // contoh muncul di belakang tulisan anak
+    putaranBeres();
+  };
+  const putaranBeres = async () => {
+    const papanIni = papan;
+    titik[putaran].classList.add('dapat');
+    ulangAnimasi(titik[putaran], 'pop');
+    if (putaran + 1 < mode.length) {
+      nada([523, 659, 784]);
+      await jeda(1100);
+      // Anak mungkin sudah pindah halaman atau mengulang
+      if (papanIni === papan && wadah.isConnected) mulai(putaran + 1);
+      return;
+    }
+    tulisSelesai.add(kunci);
+    simpan.tulis(`tulis/${anak}`, [...tulisSelesai]);
+    tambahBintang();
+    konfeti();
+    nada([523, 659, 784, 1047]);
+    ajakan.textContent = 'Hebat, tulisanmu selesai!';
+    beres.hidden = true;
+    lanjut.hidden = false;
+    lanjut.classList.add('menunggu');
+    await jeda(700);
+    if (papanIni === papan && wadah.isConnected) dengar();
+  };
+
+  layar.append(
+    el('div', { class: 'mb-3 flex flex-wrap items-center justify-between gap-2' }, tombolDengar, el('div', { class: 'putaran', 'aria-hidden': 'true' }, titik)),
+    wadah, ajakan,
+    el('div', { class: 'mt-3 flex gap-2 sm:gap-3' }, ulang, contoh, beres, lanjut));
+  mulai(0);
+  dengar();
+}
+
+/* =====================================================================
    KUIS TEBAK SUARA
    ===================================================================== */
 const JUMLAH_SOAL = 5;
 
 function halamanPilihKuis() {
-  layar.append(el('div', { class: 'grid gap-4 sm:grid-cols-2' }, MODUL.map((m) => el('a', {
+  layar.append(el('div', { class: 'grid gap-4 sm:grid-cols-2' }, MODUL.filter((m) => m.level.some(adaKuis)).map((m) => el('a', {
     href: `#/kuis/${m.id}`, class: `balok ${m.warna} flex items-center gap-4 p-4`,
   }, ikonBalok(m), el('span', { class: 'judul text-2xl leading-tight' }, m.nama)))));
 }
 
 /* Level yang bisa dikuiskan. Iqra dikuiskan per halaman, kecuali halaman ayat. */
-const adaKuis = (lv) => lv.jenis !== 'surah' && !(lv.jenis === 'iqra' && lv.halaman.some((h) => h.ayat));
+const adaKuis = (lv) => lv.jenis !== 'tulis' && !(lv.jenis === 'iqra' && lv.halaman.some((h) => h.ayat));
 const soalKata = ([arab, rekaman]) => ({
   kunci: arab, mirip: arab, arab: true, teks: arab, bunyikan: (g) => bunyikanRekaman(`k-${rekaman}`, g),
 });
@@ -999,7 +1456,9 @@ function tampilkanHalaman() {
   const nomor = Number(a === 'kuis' ? c : b);
   const lv = m?.level[nomor - 1];
   const halaman = lv?.jenis === 'iqra' && lv.halaman[Number(c) - 1];
-  const surah = lv?.jenis === 'surah' && SURAH.find((s) => s.nomor === Number(c));
+  const surah = a === 'surah' && SURAH.find((s) => s.nomor === Number(b));
+  const [kelompok, ke] = lv?.jenis === 'tulis' ? (c ?? '').split('-').map(Number) : [];
+  const latihan = lv?.kelompok?.[kelompok - 1]?.item[ke - 1];
 
   if (m?.id === 'ngaji' || m?.id === 'iqra') muatRekaman().catch(() => {});
 
@@ -1007,7 +1466,7 @@ function tampilkanHalaman() {
     halamanMasuk();
   } else if (a === 'kuis') {
     judul = 'Tebak Suara';
-    if (!m) halamanPilihKuis();
+    if (!m?.level.some(adaKuis)) halamanPilihKuis();
     else {
       const bisa = lv && adaKuis(lv);
       kembali = bisa ? `#/${m.id}/${nomor}` : `#/${m.id}`;
@@ -1015,8 +1474,15 @@ function tampilkanHalaman() {
     }
   } else if (surah) {
     judul = surah.nama;
-    kembali = `#/${m.id}/${nomor}`;
+    kembali = '#/surah';
     halamanSurah(surah);
+  } else if (a === 'surah') {
+    judul = m.nama;
+    halamanDaftarSurah();
+  } else if (latihan) {
+    judul = lv.judul;
+    kembali = `#/${m.id}/${nomor}`;
+    halamanTulis(m, nomor, lv, kelompok, ke);
   } else if (a !== 'kuis' && halaman) {
     judul = `${lv.label} hal. ${c}`;
     kembali = `#/${m.id}/${nomor}`;
@@ -1027,6 +1493,7 @@ function tampilkanHalaman() {
     halamanLevel(m, nomor);
   } else if (m) {
     judul = m.nama;
+    if (m.induk) kembali = `#/${m.induk}`;
     halamanModul(m);
   } else halamanBeranda();
 
