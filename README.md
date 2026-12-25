@@ -20,6 +20,11 @@ HTML, Tailwind CSS (CDN), dan JavaScript biasa. Tidak perlu proses build.
 | `suara.js` | Rekaman hijaiyah dan kata Al-Qur'an |
 | `LISENSI-SUARA.txt` | Sumber dan lisensi rekaman |
 
+## Masuk dengan nama
+
+Anak cukup menulis namanya. Beberapa anak bisa berbagi satu perangkat, dan bintang masing-masing disimpan terpisah.
+Nama dan bintang hanya tersimpan di browser perangkat itu, tidak dikirim ke mana pun.
+
 ## Suara
 
 - **Indonesia dan Inggris** memakai suara bawaan perangkat, kecepatan 0,8.

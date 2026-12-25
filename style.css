@@ -79,7 +79,15 @@ svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-
 svg.isi { fill: currentColor; stroke-width: 1.5; }
 
 /* ---------- Beranda ---------- */
-.maskot { width: 7.5rem; height: 7.5rem; animation: ayun 3.5s ease-in-out infinite; transform-origin: 50% 90%; }
+.isian {
+  width: 100%; min-height: 4.5rem; padding: .5rem 1.25rem; text-align: center;
+  border: 4px solid #4699da; border-radius: 1.5rem; background: var(--putih); color: var(--tinta);
+  font-size: 1.75rem;
+}
+.isian::placeholder { color: #69738f; opacity: 1; font-weight: 400; }
+.nama-anak { overflow-wrap: anywhere; }
+.ganti-nama { min-height: 2.75rem; padding: 0 1rem; border-radius: 999px; background: var(--putih); box-shadow: 0 3px 0 #b9cde6; }
+.maskot { flex: none; width: 7.5rem; height: 7.5rem; animation: ayun 3.5s ease-in-out infinite; transform-origin: 50% 90%; }
 .maskot .mata { stroke: none; fill: var(--tinta); }
 @keyframes ayun { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
 .ikon-balok {

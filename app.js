@@ -32,6 +32,7 @@ const IKON = {
   suara: '<path class="penuh" d="M4 9.500v5h3.500L13 19V5L7.500 9.500z"/><path d="M16.500 9a4.500 4.500 0 010 6M19 6.500a8 8 0 010 11"/>',
   putar: '<path d="M8 5l11 7-11 7z"/>',
   henti: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  hapus: '<path d="M6 6l12 12M18 6L6 18"/>',
   lanjut: '<path d="M9 5l7 7-7 7"/>',
 };
 function ikon(nama, isi = false) {
@@ -48,15 +49,60 @@ const simpan = {
   tulis(kunci, nilai) {
     try { localStorage.setItem('apbm-' + kunci, JSON.stringify(nilai)); } catch { /* mode privat */ }
   },
+  hapus(kunci) {
+    try { localStorage.removeItem('apbm-' + kunci); } catch { /* mode privat */ }
+  },
 };
-let jumlahBintang = simpan.baca('bintang', 0);
+
+/* ---------- Anak yang sedang belajar ----------
+   Masuk cukup dengan nama. Nama dan bintang hanya disimpan di perangkat ini. */
+let daftarAnak = simpan.baca('anak', []);
+let anak = daftarAnak.find((n) => n === simpan.baca('anak-aktif', null));
+let jumlahBintang = 0;
+let iqraSelesai = new Set();
+
+function muatKemajuan() {
+  jumlahBintang = anak ? simpan.baca(`bintang/${anak}`, 0) : 0;
+  iqraSelesai = new Set(anak ? simpan.baca(`iqra/${anak}`, []) : []);
+  $('#jumlah-bintang').textContent = jumlahBintang;
+  $('.bintang').hidden = !anak;
+}
+function masuk(nama) {
+  nama = nama.trim().replace(/\s+/g, ' ');
+  if (!nama) return false;
+  const lama = daftarAnak.find((n) => n.toLowerCase() === nama.toLowerCase());
+  if (!lama) {
+    // Kemajuan dari sebelum ada nama diberikan ke anak pertama
+    if (!daftarAnak.length) {
+      simpan.tulis(`bintang/${nama}`, simpan.baca('bintang', 0));
+      simpan.tulis(`iqra/${nama}`, simpan.baca('iqra', []));
+      simpan.hapus('bintang');
+      simpan.hapus('iqra');
+    }
+    daftarAnak = [...daftarAnak, nama];
+    simpan.tulis('anak', daftarAnak);
+  }
+  anak = lama ?? nama;
+  simpan.tulis('anak-aktif', anak);
+  muatKemajuan();
+  return true;
+}
+function hapusAnak(nama) {
+  daftarAnak = daftarAnak.filter((n) => n !== nama);
+  simpan.tulis('anak', daftarAnak);
+  simpan.hapus(`bintang/${nama}`);
+  simpan.hapus(`iqra/${nama}`);
+  if (anak === nama) { anak = undefined; simpan.hapus('anak-aktif'); }
+  muatKemajuan();
+}
+
 let tampilLatin = simpan.baca('latin', true);
 let tampilArti = simpan.baca('arti', true);
 let latinIqra = simpan.baca('latin-iqra', false); // Iqra dibaca langsung tanpa latin
 
 function tambahBintang() {
   jumlahBintang++;
-  simpan.tulis('bintang', jumlahBintang);
+  simpan.tulis(`bintang/${anak}`, jumlahBintang);
   $('#jumlah-bintang').textContent = jumlahBintang;
   ulangAnimasi($('.bintang'), 'pop');
 }
@@ -428,20 +474,65 @@ const kartuUntuk = (b, i) => (b.potongan ? kartuKata(b, i) : kartuBunyi(b, i));
 
 /* =====================================================================
    HALAMAN
-   Alamat: #/  #/indo  #/indo/2  #/ngaji/3/112  #/iqra/2/5  #/kuis  #/kuis/indo  #/kuis/indo/2
+   Alamat: #/  #/masuk  #/indo  #/indo/2  #/ngaji/3/112  #/iqra/2/5  #/kuis  #/kuis/indo  #/kuis/indo/2
    ===================================================================== */
 const pilihanTerakhir = {}; // kelompok atau harakat yang terakhir dibuka di tiap level
 
-function halamanBeranda() {
+function maskot() {
   const t = document.createElement('template');
   t.innerHTML = `<svg class="maskot" viewBox="0 0 100 100" aria-hidden="true">
     <path fill="#ffd21f" stroke="#e09a00" d="M50 7l12.900 26.500 29 4.100-21.100 20.300 5.100 28.900L50 73.200 24.100 86.800l5.100-28.900L8.100 37.600l29-4.100z"/>
     <circle class="mata" cx="41" cy="46" r="4"/><circle class="mata" cx="59" cy="46" r="4"/>
     <path fill="none" stroke="#22305f" d="M42 56q8 8 16 0"/></svg>`;
+  return t.content.firstElementChild;
+}
+
+/* Masuk: ketik nama, atau ketuk nama yang sudah ada */
+function halamanMasuk() {
+  const isian = el('input', {
+    type: 'text', id: 'nama', class: 'isian baca', maxlength: 20, required: true,
+    autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'go', placeholder: 'Tulis namamu',
+  });
+  const mulai = (nama) => {
+    const g = mulaiSuara();
+    if (!masuk(nama)) { ulangAnimasi(isian, 'pop'); isian.focus(); return; }
+    if (location.hash === '#/masuk') history.replaceState(null, '', '#/');
+    tampilkanHalaman();
+    if (masihGiliran(g + 1)) bicara(`Halo, ${anak}!`, 'id-ID');
+  };
+  layar.append(el('div', { class: 'mx-auto flex w-full max-w-md flex-col items-center gap-5' },
+    maskot(),
+    daftarAnak.length > 0 && el('p', { class: 'judul text-3xl' }, 'Siapa yang belajar?'),
+    daftarAnak.length > 0 && el('div', { class: 'flex w-full flex-col gap-3' }, daftarAnak.map((n, i) => el('div', { class: 'flex items-center gap-3' },
+      el('button', {
+        class: `balok ${warna(i)} nama-anak min-w-0 flex-1 px-5 py-4 text-2xl`, onclick: () => mulai(n),
+      }, n),
+      el('button', {
+        class: 'tombol-bulat', 'aria-label': `Hapus ${n}`,
+        onclick: () => {
+          if (!confirm(`Hapus ${n} beserta bintangnya dari perangkat ini?`)) return;
+          hapusAnak(n);
+          tampilkanHalaman();
+        },
+      }, ikon('hapus'))))),
+    el('form', {
+      class: 'flex w-full flex-col items-stretch gap-4',
+      onsubmit: (e) => { e.preventDefault(); mulai(isian.value); },
+    },
+    el('label', { for: 'nama', class: `judul text-center ${daftarAnak.length ? 'text-xl' : 'text-3xl'}` },
+      daftarAnak.length ? 'Nama baru' : 'Halo! Siapa namamu?'),
+    isian,
+    el('button', { type: 'submit', class: 'balok hijau px-8 py-4 text-2xl' }, 'Mulai'))));
+}
+
+function halamanBeranda() {
   layar.append(
     el('div', { class: 'mb-5 flex items-center justify-center gap-4' },
-      t.content.firstElementChild,
-      el('p', { class: 'judul text-3xl leading-tight sm:text-4xl' }, 'Halo! Mau belajar apa?')),
+      maskot(),
+      el('div', { class: 'min-w-0' },
+        el('p', { class: 'judul nama-anak text-3xl leading-tight sm:text-5xl' }, `Halo, ${anak}!`),
+        el('p', { class: 'text-xl' }, 'Mau belajar apa?'),
+        el('a', { href: '#/masuk', class: 'ganti-nama mt-2 inline-flex items-center' }, 'Ganti nama'))),
     el('div', { class: 'grid gap-4 sm:grid-cols-2' },
       MODUL.map((m) => el('a', {
         href: `#/${m.id}`,
@@ -649,8 +740,6 @@ function halamanSurah(s) {
 /* =====================================================================
    IQRA 1 SAMPAI 6
    ===================================================================== */
-const iqraSelesai = new Set(simpan.baca('iqra', []));
-
 function halamanJilid(m, nomor, lv) {
   layar.append(
     el('div', { class: 'grid gap-4 sm:grid-cols-2' }, lv.halaman.map((h, i) => el('a', {
@@ -732,7 +821,7 @@ function halamanIqra(m, nomor, lv, ke) {
     onclick: () => {
       if (iqraSelesai.has(kunci)) return;
       iqraSelesai.add(kunci);
-      simpan.tulis('iqra', [...iqraSelesai]);
+      simpan.tulis(`iqra/${anak}`, [...iqraSelesai]);
       tambahBintang();
       konfeti();
     },
@@ -914,7 +1003,9 @@ function tampilkanHalaman() {
 
   if (m?.id === 'ngaji' || m?.id === 'iqra') muatRekaman().catch(() => {});
 
-  if (a === 'kuis') {
+  if (!anak || a === 'masuk') {
+    halamanMasuk();
+  } else if (a === 'kuis') {
     judul = 'Tebak Suara';
     if (!m) halamanPilihKuis();
     else {
@@ -941,12 +1032,12 @@ function tampilkanHalaman() {
 
   $('#judul').textContent = judul;
   $('#kembali').href = kembali;
-  $('#kembali').hidden = !a;
+  $('#kembali').hidden = !a || !anak;
   document.title = a ? `${judul} | Anak Pintar Baca Mengaji` : 'Anak Pintar Baca Mengaji';
   scrollTo({ top: 0, behavior: 'instant' });
 }
 
-$('#jumlah-bintang').textContent = jumlahBintang;
+muatKemajuan();
 addEventListener('hashchange', () => { tampilkanHalaman(); layar.focus({ preventScroll: true }); });
 addEventListener('pagehide', mulaiSuara);
 document.addEventListener('visibilitychange', () => { if (document.hidden) mulaiSuara(); });
