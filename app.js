@@ -527,17 +527,17 @@ function halamanMasuk() {
 
 function halamanBeranda() {
   layar.append(
-    el('div', { class: 'mb-5 flex items-center justify-center gap-4' },
-      maskot(),
+    // Ruang di kanan sapaan ditempati matahari dari gambar latar
+    el('div', { class: 'sapaan mb-5' },
       el('div', { class: 'min-w-0' },
         el('p', { class: 'judul nama-anak text-3xl leading-tight sm:text-5xl' }, `Halo, ${anak}!`),
         el('p', { class: 'text-xl' }, 'Mau belajar apa?'),
         el('a', { href: '#/masuk', class: 'ganti-nama mt-2 inline-flex items-center' }, 'Ganti nama'))),
-    el('div', { class: 'grid gap-4 sm:grid-cols-2' },
+    el('div', { class: 'grid grid-cols-2 gap-3 sm:gap-4' },
       MODUL.map((m) => el('a', {
         href: `#/${m.id}`,
-        class: `balok ${m.warna} flex items-center gap-4 p-4`,
-      }, ikonBalok(m), el('span', { class: 'judul text-2xl leading-tight' }, m.nama)))),
+        class: `balok ${m.warna} flex flex-col items-center gap-2 p-3 text-center sm:flex-row sm:gap-4 sm:p-4 sm:text-left`,
+      }, ikonBalok(m), el('span', { class: 'judul text-xl leading-tight sm:text-2xl' }, m.nama)))),
     tombolKuis('#/kuis'));
 }
 
@@ -1032,6 +1032,7 @@ function tampilkanHalaman() {
 
   $('#judul').textContent = judul;
   $('#kembali').href = kembali;
+  document.body.classList.toggle('beranda', !a || !anak);
   $('#kembali').hidden = !a || !anak;
   document.title = a ? `${judul} | Anak Pintar Baca Mengaji` : 'Anak Pintar Baca Mengaji';
   scrollTo({ top: 0, behavior: 'instant' });

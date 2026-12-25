@@ -19,7 +19,7 @@ html { scroll-behavior: smooth; }
 body {
   margin: 0;
   color: var(--tinta);
-  background: linear-gradient(#bfe6ff, #e6f6ff 45%, #d8f3d3) fixed;
+  background: #d5f0f7;
   font-family: 'Baloo 2', 'Andika', system-ui, sans-serif;
   font-weight: 600;
   -webkit-tap-highlight-color: transparent;
@@ -36,12 +36,22 @@ button, .balok { user-select: none; -webkit-user-select: none; }
 main:focus { outline: none; }
 :focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px; }
 
+/* ---------- Latar ----------
+   Layar lebar memakai gambar utuh. Layar tegak memakai dua potongan: langit di
+   atas dan masjid di bawah, supaya keduanya tetap terlihat di HP. */
 .awan {
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(ellipse 60% 100% at 15% 100%, #b4e3a6 99%, transparent) 0 100% / 100% 16vh no-repeat,
-    radial-gradient(ellipse 65% 100% at 85% 100%, #9fd894 99%, transparent) 0 100% / 100% 11vh no-repeat;
+    url('latar-langit.webp') right 3rem / min(82vw, 34rem) auto no-repeat,
+    url('latar-tanah.webp') center bottom / 100% auto no-repeat,
+    linear-gradient(#c8eaf6, #d5f0f7 35%, #ebf6fc 60%, #f4fdfe);
 }
+@media (min-aspect-ratio: 1/1) {
+  .awan { background: url('latar.webp') center bottom / cover no-repeat, #c8eaf6; }
+}
+/* Di halaman belajar latarnya dilembutkan supaya kartu lebih menonjol */
+.awan::after { content: ''; position: absolute; inset: 0; background: rgb(240 250 255 / .45); }
+.beranda .awan::after { display: none; }
 
 .judul { margin: 0; font-weight: 800; }
 .bintang { background: var(--putih); border-radius: 999px; padding: .35rem .9rem; font-weight: 800; }
@@ -79,6 +89,8 @@ svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-
 svg.isi { fill: currentColor; stroke-width: 1.5; }
 
 /* ---------- Beranda ---------- */
+.sapaan { min-height: 9.5rem; padding-right: 42%; display: flex; align-items: center; }
+@media (min-aspect-ratio: 1/1) { .sapaan { min-height: 0; padding: 0 20%; justify-content: center; text-align: center; } }
 .isian {
   width: 100%; min-height: 4.5rem; padding: .5rem 1.25rem; text-align: center;
   border: 4px solid #4699da; border-radius: 1.5rem; background: var(--putih); color: var(--tinta);
@@ -147,7 +159,7 @@ svg.isi { fill: currentColor; stroke-width: 1.5; }
 .iqra-ayat .arab { font-size: clamp(2rem, 8vw, 3.25rem); line-height: 2; font-weight: 400; }
 .suku { border-radius: .75rem; padding: 0 .15rem; }
 .suku.dibaca { color: #b0123c; }
-.catatan { margin: 0; font-family: 'Andika', sans-serif; font-size: 1.1rem; }
+.catatan { margin: 0; padding: .5rem 1rem; border-radius: 1rem; background: rgb(255 255 255 / .8); font-family: 'Andika', sans-serif; font-size: 1.1rem; }
 .nomor-putih { background: var(--putih); font-weight: 800; font-size: 1.25rem; }
 
 /* ---------- Surah ---------- */
