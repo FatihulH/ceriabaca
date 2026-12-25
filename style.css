@@ -1,0 +1,169 @@
+/* Tailwind mengatur tata letak. File ini berisi warna, balok, dan animasi. */
+
+:root {
+  --tinta: #22305f;
+  --putih: #fffefb;
+  --sorot: #ffd21f;
+}
+
+/* Tiap warna: muka balok dan sisi bawahnya */
+.koral  { --muka: #ffb9a8; --sisi: #e5775f; }
+.kuning { --muka: #ffe07a; --sisi: #dba916; }
+.hijau  { --muka: #a5e6b4; --sisi: #48ad68; }
+.biru   { --muka: #a6d8ff; --sisi: #4699da; }
+.ungu   { --muka: #d5c6ff; --sisi: #8f75e0; }
+.pink   { --muka: #ffc3df; --sisi: #de75a8; }
+.polos  { --muka: var(--putih); --sisi: #b9cde6; }
+
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  color: var(--tinta);
+  background: linear-gradient(#bfe6ff, #e6f6ff 45%, #d8f3d3) fixed;
+  font-family: 'Baloo 2', 'Andika', system-ui, sans-serif;
+  font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Di layer base supaya ukuran teks dari Tailwind tetap menang */
+@layer base {
+  button, a { color: inherit; font: inherit; text-decoration: none; }
+  button { border: 0; }
+}
+button, a { touch-action: manipulation; }
+button { cursor: pointer; }
+button, .balok { user-select: none; -webkit-user-select: none; }
+[hidden] { display: none !important; }
+main:focus { outline: none; }
+:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px; }
+
+.awan {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 100% at 15% 100%, #b4e3a6 99%, transparent) 0 100% / 100% 16vh no-repeat,
+    radial-gradient(ellipse 65% 100% at 85% 100%, #9fd894 99%, transparent) 0 100% / 100% 11vh no-repeat;
+}
+
+.judul { margin: 0; font-weight: 800; }
+.bintang { background: var(--putih); border-radius: 999px; padding: .35rem .9rem; font-weight: 800; }
+.baca { font-family: 'Andika', sans-serif; font-weight: 700; }
+.arab { font-family: 'Scheherazade New', 'Amiri', serif; font-weight: 700; direction: rtl; }
+
+/* ---------- Balok mainan: dasar semua kartu dan tombol ---------- */
+.balok {
+  position: relative;
+  background: var(--muka);
+  border-radius: 1.5rem;
+  box-shadow: 0 8px 0 var(--sisi);
+  margin-bottom: 8px;
+  transition: transform .12s, box-shadow .12s, background-color .15s;
+}
+a.balok:active, button.balok:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--sisi); }
+
+.pop { animation: pop .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes pop {
+  0% { transform: scale(1); }
+  30% { transform: scale(.9); }
+  60% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+/* Menyala selama bunyinya terdengar */
+.nyala { background: var(--sorot); box-shadow: 0 8px 0 #d99a00, 0 0 0 5px #fff; z-index: 1; }
+
+.tombol-bulat {
+  display: grid; place-items: center; flex: none;
+  width: 3.5rem; height: 3.5rem; border-radius: 999px;
+  background: var(--putih); box-shadow: 0 5px 0 #b9cde6;
+}
+.tombol-bulat:active { transform: translateY(4px); box-shadow: 0 1px 0 #b9cde6; }
+svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+svg.isi { fill: currentColor; stroke-width: 1.5; }
+
+/* ---------- Beranda ---------- */
+.maskot { width: 7.5rem; height: 7.5rem; animation: ayun 3.5s ease-in-out infinite; transform-origin: 50% 90%; }
+.maskot .mata { stroke: none; fill: var(--tinta); }
+@keyframes ayun { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+.ikon-balok {
+  display: grid; place-items: center; flex: none;
+  min-width: 6rem; height: 6rem; padding: 0 .9rem;
+  border-radius: 1.25rem; background: var(--putih);
+  font-size: 2.75rem; line-height: 1;
+}
+.ikon-balok.arab { font-size: 3.5rem; }
+
+/* ---------- Kartu belajar ---------- */
+.kartu { min-height: 9rem; padding: 1rem .5rem; }
+.huruf-besar { font-size: clamp(3rem, 13vw, 4.75rem); line-height: 1.15; }
+.kartu .emoji, .kata .emoji { font-size: 2.5rem; line-height: 1.2; }
+.kata .emoji { font-size: 3.75rem; }
+.potongan {
+  min-width: 2.75rem; min-height: 3.5rem; padding: .25rem .4rem;
+  border-radius: 1rem; background: var(--putih);
+  font-size: 1.9rem; line-height: 1.2;
+  transition: background-color .15s;
+}
+.potongan.kecil { font-size: 1.4rem; padding: .25rem; min-width: 2.25rem; }
+.potongan:nth-child(even) { background: #fff3c4; }
+.potongan.nyala { background: var(--sorot); box-shadow: 0 0 0 4px #fff; }
+.kalimat { min-height: 2.75rem; border-radius: 1rem; padding: .25rem .75rem; background: var(--putih); font-size: 1.05rem; }
+.kalimat.nyala { box-shadow: 0 0 0 4px #fff; background: var(--sorot); }
+
+.kartu-arab { min-height: 8rem; padding: .25rem .25rem .6rem; }
+.kartu-arab .arab { font-size: clamp(3rem, 13vw, 4.25rem); line-height: 1.7; }
+
+.keping {
+  min-width: 3.5rem; min-height: 3.5rem; padding: .25rem 1rem;
+  border-radius: 1rem; background: var(--putih); box-shadow: 0 4px 0 #b9cde6;
+  font-size: 1.35rem;
+}
+.deret .keping { flex: none; }
+.keping-tanda { padding: .25rem; }
+.keping[aria-pressed="true"] { background: var(--tinta); color: #fff; box-shadow: 0 4px 0 #101a3d; }
+.keping .arab { font-size: 1.9rem; line-height: 1.5; }
+.deret { scrollbar-width: none; }
+.deret::-webkit-scrollbar { display: none; }
+
+/* ---------- Surah ---------- */
+.ayat { padding: 1rem 1.1rem 1.1rem; text-align: right; width: 100%; }
+.ayat .arab { font-size: clamp(2rem, 7.5vw, 3rem); line-height: 2.05; font-weight: 400; }
+.ayat .latin { font-family: 'Andika', sans-serif; font-weight: 700; font-size: 1.05rem; color: #14613a; }
+.ayat .arti { font-family: 'Andika', sans-serif; font-weight: 400; font-size: 1rem; }
+.ayat.nyala { background: #fff0a8; }
+.nomor { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 999px; background: #a5e6b4; }
+.pemutar { position: sticky; bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 5; }
+
+/* ---------- Kuis ---------- */
+.pengeras { width: 9rem; height: 9rem; border-radius: 999px; }
+.pengeras svg { width: 4.5rem; height: 4.5rem; }
+.pengeras.menunggu { animation: denyut 1.4s ease-in-out infinite; }
+@keyframes denyut { 50% { transform: scale(1.07); } }
+.pilihan { min-height: 9.5rem; padding: .5rem .25rem; }
+.pilihan .baca { font-size: clamp(1.9rem, 8.5vw, 4rem); line-height: 1.2; }
+.pilihan .panjang { font-size: clamp(1.3rem, 5.6vw, 3rem); }
+.pilihan .arab { font-size: clamp(3.25rem, 15vw, 5rem); line-height: 1.6; }
+.pilihan.benar { --muka: #8be3a1; --sisi: #2f9950; }
+.pilihan.salah { --muka: #e3e7ef; --sisi: #b4bccb; color: #69738f; animation: geleng .4s; }
+@keyframes geleng { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.titik { font-size: 1.75rem; filter: grayscale(1); opacity: .35; }
+.titik.dapat { filter: none; opacity: 1; }
+
+#konfeti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+#pesan {
+  position: fixed; left: 50%; bottom: 6.5rem; transform: translateX(-50%); z-index: 30;
+  width: max-content; max-width: calc(100vw - 2rem);
+  background: var(--tinta); color: #fff; border-radius: 1rem; padding: .75rem 1.25rem;
+  opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s;
+}
+#pesan.tampil { opacity: 1; visibility: visible; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Tablet: semua lebih lega */
+@media (min-width: 640px) {
+  .potongan { min-width: 3.25rem; padding: .25rem .7rem; font-size: 2.1rem; }
+  .potongan.kecil { font-size: 1.8rem; }
+  .kartu { min-height: 11rem; }
+  .pilihan { min-height: 13rem; }
+}
