@@ -5,9 +5,9 @@ HTML, Tailwind CSS (CDN), dan JavaScript biasa. Tidak perlu proses build.
 
 ## Pasang di GitHub Pages
 
-1. Buat repositori baru di GitHub, lalu unggah semua isi folder ini (`index.html` harus di paling luar).
+1. Unggah semua file di folder ini ke repositori (`index.html` harus di paling luar).
 2. Buka **Settings > Pages**, pilih **Deploy from a branch**, branch `main`, folder `/ (root)`, lalu **Save**.
-3. Tunggu sebentar, aplikasi terbuka di `https://<username>.github.io/<nama-repo>/`.
+3. Aplikasi terbuka di `https://<username>.github.io/<nama-repo>/`. Huruf besar dan kecil pada nama repo harus sama.
 
 ## Isi folder
 
@@ -17,17 +17,25 @@ HTML, Tailwind CSS (CDN), dan JavaScript biasa. Tidak perlu proses build.
 | `style.css` | Warna, balok, animasi |
 | `app.js` | Suara, tampilan, kuis |
 | `data.js` | Semua materi. Tambah kata atau surah di sini |
-| `audio/hijaiyah/` | Tempat rekaman MP3 hijaiyah (lihat `DAFTAR-FILE.md`) |
+| `suara.js` | Rekaman hijaiyah dan kata Al-Qur'an |
+| `LISENSI-SUARA.txt` | Sumber dan lisensi rekaman |
 
 ## Suara
 
 - **Indonesia dan Inggris** memakai suara bawaan perangkat, kecepatan 0,8.
-- **Hijaiyah** memakai MP3 bila ada, lalu suara Arab perangkat, lalu suara Indonesia.
-- **Surah** memakai murottal Mishary Alafasy dari everyayah.com, dengan cadangan cdn.islamic.network. Perlu internet.
+- **Hijaiyah dan Iqra** hanya memakai rekaman manusia, tidak pernah mesin suara.
+- **Surah dan Iqra 6** memakai murottal Mishary Alafasy dari everyayah.com, dengan cadangan cdn.islamic.network. Perlu internet.
 - **Bunyi huruf Inggris** (`s`, `a`, `t`) adalah pendekatan. Untuk bunyi yang tepat, isi `audio/phonics/s.mp3` dan seterusnya, lalu ubah `pakaiMp3Phonics` menjadi `true` di `data.js`.
 
-Bila suara tidak keluar di Android, pasang data suara Indonesia, Inggris, dan Arab lewat
-pengaturan Text-to-speech di HP.
+### Memakai rekaman guru sendiri
+
+Taruh MP3 di `audio/hijaiyah/`, lalu ubah `pakaiRekamanSendiri` menjadi `true` di `data.js`.
+Nama file: `ba.mp3` untuk nama huruf, `ba-fathah.mp3`, `ba-kasrah.mp3`, `ba-dammah.mp3` untuk bunyinya.
+Awalan tiap huruf ada di kolom `file` pada daftar `HIJAIYAH`. File yang belum ada memakai rekaman bawaan.
+
+## Iqra 1 sampai 6
+
+Urutannya mengikuti tahapan metode Iqra. Latihannya disusun sendiri dari kata dan ayat Al-Qur'an, bukan salinan bukunya.
 
 ## Sumber teks Al-Qur'an
 

@@ -52,6 +52,7 @@ const simpan = {
 let jumlahBintang = simpan.baca('bintang', 0);
 let tampilLatin = simpan.baca('latin', true);
 let tampilArti = simpan.baca('arti', true);
+let latinIqra = simpan.baca('latin-iqra', false); // Iqra dibaca langsung tanpa latin
 
 function tambahBintang() {
   jumlahBintang++;
@@ -109,7 +110,7 @@ function cariSuara(bahasa) {
   };
 }
 
-const NAMA_BAHASA = { id: 'Indonesia', en: 'Inggris', ar: 'Arab' };
+const NAMA_BAHASA = { id: 'Indonesia', en: 'Inggris' };
 
 function bicara(teks, bahasa) {
   return new Promise((selesai) => {
@@ -179,17 +180,60 @@ function bunyikanTeks(b, g) {
   return ucap();
 }
 
-function bunyikanHijaiyah(h, tanda, g) {
-  const akhiran = tanda === 'polos' ? '' : `-${tanda}`;
-  return mp3AtauCadangan(`${PENGATURAN.folderHijaiyah}${h.file}${akhiran}.mp3`, () => {
-    const { suara, kosong } = cariSuara('ar-SA');
-    if (suara || kosong) {
-      return bicara(tanda === 'polos' ? h.namaArab : tulisHijaiyah(h, tanda), 'ar-SA');
+/* ---------- Rekaman hijaiyah dan kata Al-Qur'an ----------
+   Mesin suara sering keliru melafalkan huruf Arab, jadi bagian mengaji hanya
+   memakai rekaman manusia dari suara.js. File itu besar, maka dimuat belakangan. */
+let janjiRekaman;
+function muatRekaman() {
+  janjiRekaman ??= new Promise((selesai, gagal) => {
+    const skrip = el('script', { src: 'suara.js' });
+    skrip.onload = selesai;
+    skrip.onerror = () => { janjiRekaman = undefined; skrip.remove(); gagal(new Error('suara.js')); };
+    document.head.append(skrip);
+  });
+  return janjiRekaman;
+}
+const alamatRekaman = new Map();
+function ambilRekaman(nama) {
+  if (!alamatRekaman.has(nama)) {
+    const isi = Uint8Array.from(atob(window.REKAMAN[nama]), (c) => c.charCodeAt(0));
+    alamatRekaman.set(nama, URL.createObjectURL(new Blob([isi], { type: 'audio/mpeg' })));
+  }
+  return alamatRekaman.get(nama);
+}
+
+async function bunyikanRekaman(nama, g) {
+  if (!window.REKAMAN) {
+    try {
+      await muatRekaman();
+    } catch {
+      pesan('Rekaman suara belum termuat. Periksa sambungan internet, lalu coba lagi.');
+      return;
     }
-    // Tidak ada suara Arab: dekati dengan suara Indonesia daripada diam
-    pesanSekali('arab', 'Suara Arab belum terpasang, jadi dipakai suara Indonesia.');
-    return bicara(tanda === 'polos' ? h.nama.normalize('NFD').replace(/[\u0300-\u036f‘]/g, '') : h.id + TANDA[tanda].id, 'id-ID');
-  }, g);
+    if (!masihGiliran(g)) return;
+  }
+  await putarMp3(ambilRekaman(nama));
+}
+
+function bunyikanHijaiyah(h, tanda, g) {
+  const nama = h.file + (tanda === 'polos' ? '' : `-${tanda}`);
+  const rekaman = () => bunyikanRekaman(`h-${nama}`, g);
+  return PENGATURAN.pakaiRekamanSendiri
+    ? mp3AtauCadangan(`${PENGATURAN.folderHijaiyah}${nama}.mp3`, rekaman, g)
+    : rekaman();
+}
+
+/* 'كَتَبَ' menjadi [{ h: kaf, tanda: 'fathah' }, { h: ta, ... }, ...] */
+const HARAKAT = { '\u064E': 'fathah', '\u0650': 'kasrah', '\u064F': 'dammah' };
+const uraiSuku = (arab) => [...arab.matchAll(/(.)([\u064E\u0650\u064F])/g)].map(([, huruf, tanda]) => ({
+  h: HIJAIYAH.find((x) => x.huruf === huruf), tanda: HARAKAT[tanda],
+}));
+async function bunyikanSuku(suku, g, saatMulai) {
+  for (const [i, { h, tanda }] of suku.entries()) {
+    saatMulai?.(i);
+    await bunyikanHijaiyah(h, tanda, g);
+    if (!masihGiliran(g)) return;
+  }
 }
 
 /* iOS baru mengizinkan suara setelah dipakai sekali di dalam ketukan */
@@ -291,6 +335,28 @@ function konfeti(jumlah = 70) {
 const tulisHijaiyah = (h, tanda) => (h.file === 'alif' ? TANDA[tanda].alif : h.huruf + TANDA[tanda].tulis);
 const latinHijaiyah = (h, tanda) => (tanda === 'polos' ? h.nama : h.latin + TANDA[tanda].latin);
 
+/* Mewarnai satu suku di dalam kata Arab. Penyambung (ZWJ) menjaga huruf di kedua
+   sisi tetap bersambung walau berada di elemen yang berbeda. */
+const PUTUS = 'اءأإآؤدذرزوىة';
+function kataBersorot(kata, huruf, tanda) {
+  const l = huruf === 'ا' ? '[اءأإئؤ]' : huruf === 'ت' ? '[تة]' : huruf;
+  const V = '[\\u064B-\\u0652]';
+  const pola = {
+    fathatain: `${l}${V}*\\u064B${V}*[اى]?$`, kasratain: `${l}${V}*\\u064D${V}*$`, dammatain: `${l}${V}*\\u064C${V}*$`,
+    'mad-a': huruf === 'ا' ? 'اٰ' : `${l}\\u0651?\\u064E\\u0651?ا`,
+    'mad-i': `${l}\\u0651?\\u0650\\u0651?يْ`, 'mad-u': `${l}\\u0651?\\u064F\\u0651?وْ`,
+  }[tanda];
+  const cocok = kata.match(new RegExp(pola));
+  if (!cocok) return [kata];
+  const awal = kata.slice(0, cocok.index);
+  const akhir = kata.slice(cocok.index + cocok[0].length);
+  const ujung = (t) => [...t.replace(/[\u064B-\u0670\u06D6-\u06ED]/g, '')].pop();
+  const sambung = (kiri, kanan) => (kiri && kanan && !PUTUS.includes(ujung(kiri)) && !/^[ء]/.test(kanan) ? '\u200D' : '');
+  const a = sambung(awal, cocok[0]);
+  const b = sambung(cocok[0], akhir);
+  return [awal + a, el('span', { class: 'sorot' }, a + cocok[0] + b), b + akhir];
+}
+
 /* Kartu satu bunyi: vokal, suku kata, letter sounds, sight words */
 function kartuBunyi(b, i) {
   if (b.kalimat) return kartuKalimat(b, i);
@@ -362,7 +428,7 @@ const kartuUntuk = (b, i) => (b.potongan ? kartuKata(b, i) : kartuBunyi(b, i));
 
 /* =====================================================================
    HALAMAN
-   Alamat: #/  #/indo  #/indo/2  #/ngaji/3/112  #/kuis  #/kuis/indo  #/kuis/indo/2
+   Alamat: #/  #/indo  #/indo/2  #/ngaji/3/112  #/iqra/2/5  #/kuis  #/kuis/indo  #/kuis/indo/2
    ===================================================================== */
 const pilihanTerakhir = {}; // kelompok atau harakat yang terakhir dibuka di tiap level
 
@@ -376,16 +442,16 @@ function halamanBeranda() {
     el('div', { class: 'mb-5 flex items-center justify-center gap-4' },
       t.content.firstElementChild,
       el('p', { class: 'judul text-3xl leading-tight sm:text-4xl' }, 'Halo! Mau belajar apa?')),
-    el('div', { class: 'grid gap-4 md:grid-cols-3' },
+    el('div', { class: 'grid gap-4 sm:grid-cols-2' },
       MODUL.map((m) => el('a', {
         href: `#/${m.id}`,
-        class: `balok ${m.warna} flex items-center gap-4 p-4 md:flex-col md:py-12 md:text-center`,
+        class: `balok ${m.warna} flex items-center gap-4 p-4`,
       }, ikonBalok(m), el('span', { class: 'judul text-2xl leading-tight' }, m.nama)))),
     tombolKuis('#/kuis'));
 }
 
 const ikonBalok = (x) => el('span', {
-  class: `ikon-balok ${x.arab ? 'arab' : 'baca'}`, 'aria-hidden': 'true',
+  class: `ikon-balok ${x.arab ? 'arab' : 'baca'} ${x.ikon.length > 4 ? 'panjang' : ''}`, 'aria-hidden': 'true',
 }, x.ikon);
 
 const tombolKuis = (href) => el('a', {
@@ -397,7 +463,7 @@ function halamanModul(m) {
     el('div', { class: 'grid gap-4 sm:grid-cols-2' }, m.level.map((lv, i) => el('a', {
       href: `#/${m.id}/${i + 1}`, class: `balok ${warna(i)} flex items-center gap-4 p-4`,
     }, ikonBalok(lv), el('span', {},
-      el('span', { class: 'block text-base' }, `Level ${i + 1}`),
+      el('span', { class: 'block text-base' }, lv.label ?? `Level ${i + 1}`),
       el('span', { class: 'judul block text-2xl leading-tight' }, lv.judul))))),
     tombolKuis(`#/kuis/${m.id}`));
 }
@@ -405,6 +471,7 @@ function halamanModul(m) {
 function halamanLevel(m, nomor) {
   const lv = m.level[nomor - 1];
   if (lv.jenis === 'surah') return halamanDaftarSurah();
+  if (lv.jenis === 'iqra') return halamanJilid(m, nomor, lv);
   if (lv.jenis === 'hijaiyah') halamanHijaiyah(m, nomor, lv);
   else if (lv.jenis === 'kelompok') halamanKelompok(m, nomor, lv);
   else layar.append(kisi(kisiUntuk(lv.item), lv.item.map(kartuUntuk)));
@@ -432,7 +499,7 @@ function halamanKelompok(m, nomor, lv) {
 
 function tombolTampil(label, nilai, ubah) {
   const t = el('button', {
-    class: 'keping', 'aria-pressed': String(nilai),
+    class: 'keping flex-none', 'aria-pressed': String(nilai),
     onclick: () => { nilai = !nilai; t.setAttribute('aria-pressed', nilai); ubah(nilai); },
   }, label);
   return t;
@@ -441,30 +508,41 @@ const tombolLatin = (gambarUlang) => tombolTampil('Latin', tampilLatin, (v) => {
   tampilLatin = v; simpan.tulis('latin', v); gambarUlang();
 });
 
+function kartuArab(isi, latin, i, bunyikan) {
+  const kartu = el('button', {
+    class: `balok kartu-arab ${warna(i)} flex flex-col items-center justify-center`,
+    onclick: () => {
+      const g = mulaiSuara();
+      ulangAnimasi(kartu, 'pop');
+      sambilMenyala(kartu, bunyikan(g));
+    },
+  }, el('span', { class: 'arab', lang: 'ar' }, isi), latin);
+  return kartu;
+}
+
 function halamanHijaiyah(m, nomor, lv) {
   const kunci = `${m.id}/${nomor}`;
   let tanda = pilihanTerakhir[kunci] ?? lv.awal;
   const contoh = HIJAIYAH[1]; // ba, sebagai contoh bentuk harakat
+  const adaKata = (t) => KATA_TANDA[t]; // tanwin dan mad memakai kata Al-Qur'an
+  const isi = el('div', { dir: 'rtl' });
+  const latinKartu = [];
 
-  const kartu = HIJAIYAH.map((h, i) => {
-    const arab = el('span', { class: 'arab', lang: 'ar' });
-    const latin = el('span', { class: 'latin baca text-xl' });
-    const k = el('button', {
-      class: `balok kartu-arab ${warna(i)} flex flex-col items-center justify-center`, dir: 'ltr',
-      onclick: () => {
-        const g = mulaiSuara();
-        ulangAnimasi(k, 'pop');
-        sambilMenyala(k, bunyikanHijaiyah(h, tanda, g));
-      },
-    }, arab, latin);
-    return { h, k, arab, latin };
-  });
-  const gambar = () => kartu.forEach(({ h, k, arab, latin }) => {
-    arab.textContent = tulisHijaiyah(h, tanda);
-    latin.textContent = latinHijaiyah(h, tanda);
-    latin.hidden = !tampilLatin;
-    k.setAttribute('aria-label', latinHijaiyah(h, tanda));
-  });
+  const gambar = () => {
+    latinKartu.length = 0;
+    const kelas = adaKata(tanda) ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5' : 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-7';
+    isi.className = `grid gap-3 sm:gap-4 ${kelas}`;
+    const huruf = adaKata(tanda) ? HIJAIYAH.filter((h) => adaKata(tanda)[h.huruf]) : HIJAIYAH;
+    isi.replaceChildren(...huruf.map((h, i) => {
+      const [kata, rekaman, latinKata] = adaKata(tanda)?.[h.huruf] ?? [];
+      const latin = el('span', { class: 'latin baca text-xl', dir: 'ltr' }, latinKata ?? latinHijaiyah(h, tanda));
+      latinKartu.push(latin);
+      return kartuArab(kata ? kataBersorot(kata, h.huruf, tanda) : tulisHijaiyah(h, tanda), latin, i,
+        (g) => (kata ? bunyikanRekaman(`k-${rekaman}`, g) : bunyikanHijaiyah(h, tanda, g)));
+    }));
+    aturLatin();
+  };
+  const aturLatin = () => latinKartu.forEach((l) => { l.hidden = !tampilLatin; });
 
   const tombol = lv.tanda.map((grup) => grup.map((t) => el('button', {
     class: 'keping keping-tanda flex flex-1 flex-col items-center justify-center', 'data-tanda': t,
@@ -481,12 +559,25 @@ function halamanHijaiyah(m, nomor, lv) {
   layar.append(
     el('div', { class: 'mb-3 grid gap-3 sm:grid-flow-col sm:auto-cols-fr' },
       tombol.map((grup) => el('div', { class: 'flex gap-2' }, grup))),
-    el('div', { class: 'mb-4 flex justify-end' }, tombolLatin(gambar)),
-    el('div', { class: 'grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-7', dir: 'rtl' }, kartu.map((x) => x.k)));
+    el('div', { class: 'mb-4 flex justify-end' }, tombolLatin(aturLatin)),
+    isi);
   pilih(tanda);
 }
 
 /* ---------- Surah ---------- */
+/* Ayat Al-Qur'an sengaja tidak dibacakan mesin suara, agar tajwidnya tidak keliru */
+async function putarMurottal(surah, ayat, global, g) {
+  let hasil;
+  for (const sumber of PENGATURAN.murottal) {
+    hasil = await putarMp3(sumber(surah, ayat, global));
+    if (!masihGiliran(g) || hasil !== 'hilang') break;
+  }
+  if (masihGiliran(g) && hasil !== 'ok') {
+    pesan('Murottal belum bisa diputar. Periksa sambungan internet, lalu coba lagi.');
+  }
+  return hasil;
+}
+
 function halamanDaftarSurah() {
   layar.append(el('div', { class: 'grid gap-4 sm:grid-cols-2' }, SURAH.map((s, i) => el('a', {
     href: `#/ngaji/3/${s.nomor}`, class: `balok ${warna(i)} flex items-center justify-between gap-3 p-5`,
@@ -537,18 +628,10 @@ function halamanSurah(s) {
       if (semua) b.scrollIntoView({ block: 'center', behavior: 'smooth' });
       else ulangAnimasi(b, 'pop');
       b.classList.add('nyala');
-      let hasil;
-      for (const sumber of PENGATURAN.murottal) {
-        hasil = await putarMp3(sumber(a.surah, a.ayat, a.global));
-        if (!masihGiliran(g)) return;
-        if (hasil !== 'hilang') break;
-      }
+      const hasil = await putarMurottal(a.surah, a.ayat, a.global, g);
+      if (!masihGiliran(g)) return;
       b.classList.remove('nyala');
-      if (hasil !== 'ok') {
-        // Ayat Al-Qur'an sengaja tidak dibacakan mesin suara, agar tajwidnya tidak keliru
-        pesan('Murottal belum bisa diputar. Periksa sambungan internet, lalu coba lagi.');
-        break;
-      }
+      if (hasil !== 'ok') break;
     }
     tandaiTombol(false);
   }
@@ -564,25 +647,152 @@ function halamanSurah(s) {
 }
 
 /* =====================================================================
+   IQRA 1 SAMPAI 6
+   ===================================================================== */
+const iqraSelesai = new Set(simpan.baca('iqra', []));
+
+function halamanJilid(m, nomor, lv) {
+  layar.append(
+    el('div', { class: 'grid gap-4 sm:grid-cols-2' }, lv.halaman.map((h, i) => el('a', {
+      href: `#/${m.id}/${nomor}/${i + 1}`,
+      class: `balok ${warna(i)} flex items-center gap-4 p-4`,
+    },
+    el('span', { class: 'nomor nomor-putih' }, i + 1),
+    el('span', { class: h.arab ? 'arab flex-1 text-4xl leading-relaxed' : 'judul flex-1 text-xl leading-tight', lang: h.arab ? 'ar' : false }, h.judul),
+    iqraSelesai.has(`${nomor}/${i + 1}`) && el('span', { class: 'text-3xl', role: 'img', 'aria-label': 'Selesai' }, '⭐')))),
+    adaKuis(lv) && tombolKuis(`#/kuis/${m.id}/${nomor}`));
+}
+
+/* Kartu-kartu satu halaman: [{ kartu, bunyikan(g) }] */
+function isiHalamanIqra(h) {
+  const hasil = [];
+  const tambah = (kelas, isi, bunyikan, latin) => {
+    const i = hasil.length;
+    const kartu = kartuArab(isi, latin && el('span', { class: 'latin baca text-lg', dir: 'ltr' }, latin), i, bunyikan);
+    kartu.classList.add(...kelas.split(' '));
+    hasil.push({ kartu, bunyikan });
+  };
+  const suku = (arab, kelas, isi = arab, saatMulai) => {
+    const u = uraiSuku(arab);
+    tambah(kelas, isi, (g) => bunyikanSuku(u, g, saatMulai), u.map((x) => latinHijaiyah(x.h, x.tanda)).join(''));
+  };
+
+  for (const x of h.huruf ?? []) suku(`${x}\u064E`, 'iqra-huruf');
+  for (const p of h.pisah ?? []) {
+    // huruf tetap terpisah, dan menyala bergantian saat dieja
+    const potong = uraiSuku(p).map((x) => el('span', { class: 'suku' }, tulisHijaiyah(x.h, x.tanda)));
+    suku(p, 'iqra-kata', el('span', { class: 'flex justify-center gap-2' }, potong),
+      (i) => potong.forEach((s, n) => s.classList.toggle('dibaca', n === i)));
+  }
+  for (const x of h.bentuk ?? '') {
+    const f = `${x}\u064E`;
+    const bentuk = PUTUS.includes(x) ? [f, `ـ${f}`] : [`${f}ـ`, `ـ${f}ـ`, `ـ${f}`];
+    suku(f, 'iqra-bentuk', el('span', { class: 'flex justify-center gap-5' }, bentuk.map((b) => el('span', {}, b))));
+  }
+  for (const s of h.suku?.split(' ') ?? []) suku(s, 'iqra-kata');
+  for (const [arab, rekaman, latin] of h.kata ?? []) tambah('iqra-kata', arab, (g) => bunyikanRekaman(`k-${rekaman}`, g), latin);
+  for (const [arab, surah, ayat, global] of h.ayat ?? []) tambah('iqra-ayat', arab, (g) => putarMurottal(surah, ayat, global, g));
+  return hasil;
+}
+
+function halamanIqra(m, nomor, lv, ke) {
+  const h = lv.halaman[ke - 1];
+  pilihanTerakhir[`${m.id}/${nomor}`] = ke - 1; // kuis mengutamakan halaman ini
+  const isi = isiHalamanIqra(h);
+  const aturLatin = () => layar.querySelectorAll('.latin').forEach((l) => { l.hidden = !latinIqra; });
+
+  let memutar = false;
+  const tombolSemua = el('button', {
+    class: 'balok hijau flex flex-1 items-center justify-center gap-3 px-4 py-4 text-xl sm:text-2xl',
+    onclick: async () => {
+      if (memutar) { mulaiSuara(); tandai(false); return; }
+      const g = mulaiSuara();
+      tandai(true);
+      for (const { kartu, bunyikan } of isi) {
+        kartu.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        await sambilMenyala(kartu, bunyikan(g));
+        if (!masihGiliran(g)) return;
+        await jeda(350);
+        if (!masihGiliran(g)) return;
+      }
+      tandai(false);
+    },
+  });
+  const tandai = (aktif) => {
+    memutar = aktif;
+    tombolSemua.replaceChildren(ikon(aktif ? 'henti' : 'putar', true), aktif ? 'Berhenti' : 'Putar');
+  };
+  tandai(false);
+
+  const kunci = `${nomor}/${ke}`;
+  const terakhir = ke === lv.halaman.length;
+  const lanjut = el('a', {
+    class: 'balok kuning flex flex-1 items-center justify-center gap-2 px-4 py-4 text-xl sm:text-2xl',
+    href: terakhir ? `#/${m.id}/${nomor}` : `#/${m.id}/${nomor}/${ke + 1}`,
+    onclick: () => {
+      if (iqraSelesai.has(kunci)) return;
+      iqraSelesai.add(kunci);
+      simpan.tulis('iqra', [...iqraSelesai]);
+      tambahBintang();
+      konfeti();
+    },
+  }, terakhir ? 'Selesai' : 'Lanjut', ikon('lanjut'));
+
+  const pilihLatin = tombolTampil('Latin', latinIqra, (v) => { latinIqra = v; simpan.tulis('latin-iqra', v); aturLatin(); });
+  // Satu ketukan membatalkan "Putar semua", jadi tombolnya ikut dikembalikan
+  const kisiKartu = el('div', { class: 'iqra-kisi grid gap-3 sm:gap-4', dir: 'rtl', onclick: () => memutar && tandai(false) }, isi.map((x) => x.kartu));
+  layar.append(
+    el('div', { class: 'mb-4 flex items-center justify-between gap-3' },
+      el('p', { class: 'catatan min-w-0 flex-1' },
+        !h.arab && el('strong', { class: 'block text-xl' }, h.judul), h.catatan ?? 'Dengar, lalu tirukan.'),
+      !h.ayat && pilihLatin),
+    kisiKartu,
+    el('div', { class: 'pemutar mt-6 flex gap-3' }, tombolSemua, lanjut));
+  aturLatin();
+}
+
+/* =====================================================================
    KUIS TEBAK SUARA
    ===================================================================== */
 const JUMLAH_SOAL = 5;
 
 function halamanPilihKuis() {
-  layar.append(el('div', { class: 'grid gap-4 md:grid-cols-3' }, MODUL.map((m) => el('a', {
-    href: `#/kuis/${m.id}`, class: `balok ${m.warna} flex items-center gap-4 p-4 md:flex-col md:py-12 md:text-center`,
+  layar.append(el('div', { class: 'grid gap-4 sm:grid-cols-2' }, MODUL.map((m) => el('a', {
+    href: `#/kuis/${m.id}`, class: `balok ${m.warna} flex items-center gap-4 p-4`,
   }, ikonBalok(m), el('span', { class: 'judul text-2xl leading-tight' }, m.nama)))));
 }
+
+/* Level yang bisa dikuiskan. Iqra dikuiskan per halaman, kecuali halaman ayat. */
+const adaKuis = (lv) => lv.jenis !== 'surah' && !(lv.jenis === 'iqra' && lv.halaman.some((h) => h.ayat));
+const soalKata = ([arab, rekaman]) => ({
+  kunci: arab, mirip: arab, arab: true, teks: arab, bunyikan: (g) => bunyikanRekaman(`k-${rekaman}`, g),
+});
+const soalSuku = (arab) => {
+  const u = uraiSuku(arab);
+  return {
+    kunci: arab, mirip: u.length > 1 ? arab : u[0].h.mirip + u[0].tanda, arab: true, teks: arab,
+    bunyikan: (g) => bunyikanSuku(u, g),
+  };
+};
 
 /* Kumpulan soal. Setiap soal: { kunci, mirip, isi(), bunyikan(g), emoji } */
 function kumpulanSoal(m, nomor) {
   const lv = m.level[nomor - 1];
   if (lv.jenis === 'hijaiyah') {
     const tanda = pilihanTerakhir[`${m.id}/${nomor}`] ?? lv.awal;
+    if (KATA_TANDA[tanda]) return [Object.values(KATA_TANDA[tanda]).map(soalKata)];
     return [HIJAIYAH.map((h) => ({
       kunci: h.file, mirip: h.mirip, arab: true, teks: tulisHijaiyah(h, tanda),
       bunyikan: (g) => bunyikanHijaiyah(h, tanda, g),
     }))];
+  }
+  if (lv.jenis === 'iqra') {
+    return lv.halaman.map((h) => {
+      if (h.kata) return h.kata.map(soalKata);
+      if (h.suku) return h.suku.split(' ').map(soalSuku);
+      // Jilid 1: huruf yang sudah dikenal sampai halaman ini
+      return lv.halaman.slice(0, lv.halaman.indexOf(h) + 1).flatMap((x) => x.huruf).map((x) => soalSuku(`${x}\u064E`));
+    });
   }
   const kelompok = lv.kelompok ? lv.kelompok.map((k) => k.item) : [lv.item];
   return kelompok.map((item) => item.map((b) => ({
@@ -592,7 +802,7 @@ function kumpulanSoal(m, nomor) {
 }
 
 function buatSoal(m, nomor, sudah) {
-  const levelBisa = m.level.map((_, i) => i + 1).filter((n) => m.level[n - 1].jenis !== 'surah');
+  const levelBisa = m.level.map((_, i) => i + 1).filter((n) => adaKuis(m.level[n - 1]));
   const kumpulan = kumpulanSoal(m, nomor ?? acak(levelBisa)[0]);
   // Di dalam satu level, utamakan kelompok yang sedang dibuka anak
   const dibuka = nomor && pilihanTerakhir[`${m.id}/${nomor}`];
@@ -664,7 +874,7 @@ function halamanKuis(m, nomor) {
         const kartu = el('button', {
           class: `balok pilihan ${warna(soalKe + i)} flex flex-col items-center justify-center`,
           onclick: () => jawab(s, kartu),
-        }, el('span', { class: s.arab ? 'arab' : `baca ${s.teks.length > 5 ? 'panjang' : ''}`, lang: s.arab ? 'ar' : s.bahasa }, s.teks));
+        }, el('span', { class: s.arab ? `arab ${s.teks.length > 5 ? 'panjang' : ''}` : `baca ${s.teks.length > 5 ? 'panjang' : ''}`, lang: s.arab ? 'ar' : s.bahasa }, s.teks));
         return kartu;
       })));
     dengar();
@@ -699,13 +909,16 @@ function tampilkanHalaman() {
   const m = cariModul(a === 'kuis' ? b : a);
   const nomor = Number(a === 'kuis' ? c : b);
   const lv = m?.level[nomor - 1];
+  const halaman = lv?.jenis === 'iqra' && lv.halaman[Number(c) - 1];
   const surah = lv?.jenis === 'surah' && SURAH.find((s) => s.nomor === Number(c));
+
+  if (m?.id === 'ngaji' || m?.id === 'iqra') muatRekaman().catch(() => {});
 
   if (a === 'kuis') {
     judul = 'Tebak Suara';
     if (!m) halamanPilihKuis();
     else {
-      const bisa = lv && lv.jenis !== 'surah';
+      const bisa = lv && adaKuis(lv);
       kembali = bisa ? `#/${m.id}/${nomor}` : `#/${m.id}`;
       halamanKuis(m, bisa ? nomor : undefined);
     }
@@ -713,8 +926,12 @@ function tampilkanHalaman() {
     judul = surah.nama;
     kembali = `#/${m.id}/${nomor}`;
     halamanSurah(surah);
+  } else if (a !== 'kuis' && halaman) {
+    judul = `${lv.label} hal. ${c}`;
+    kembali = `#/${m.id}/${nomor}`;
+    halamanIqra(m, nomor, lv, Number(c));
   } else if (lv) {
-    judul = lv.judul;
+    judul = lv.label ?? lv.judul;
     kembali = `#/${m.id}`;
     halamanLevel(m, nomor);
   } else if (m) {

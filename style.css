@@ -89,6 +89,7 @@ svg.isi { fill: currentColor; stroke-width: 1.5; }
   font-size: 2.75rem; line-height: 1;
 }
 .ikon-balok.arab { font-size: 3.5rem; }
+.ikon-balok.panjang { font-size: 2.25rem; line-height: 1.8; }
 
 /* ---------- Kartu belajar ---------- */
 .kartu { min-height: 9rem; padding: 1rem .5rem; }
@@ -122,6 +123,25 @@ svg.isi { fill: currentColor; stroke-width: 1.5; }
 .deret { scrollbar-width: none; }
 .deret::-webkit-scrollbar { display: none; }
 
+/* Suku yang sedang dipelajari di dalam kata */
+.sorot { color: #b0123c; }
+.grid-cols-2 > .kartu-arab .arab { font-size: clamp(2.4rem, 10vw, 3.25rem); }
+
+/* ---------- Iqra ---------- */
+.iqra-kisi { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.iqra-huruf { grid-column: span 2; }
+.iqra-kata { grid-column: span 3; }
+.iqra-bentuk, .iqra-ayat { grid-column: 1 / -1; }
+.iqra-huruf .arab { font-size: clamp(4rem, 18vw, 6.5rem); }
+.iqra-kata .arab { font-size: clamp(2.5rem, 10.5vw, 4.25rem); }
+.iqra-bentuk .arab { font-size: clamp(3rem, 13vw, 4.5rem); }
+.iqra-ayat { padding: .75rem 1rem 1rem; }
+.iqra-ayat .arab { font-size: clamp(2rem, 8vw, 3.25rem); line-height: 2; font-weight: 400; }
+.suku { border-radius: .75rem; padding: 0 .15rem; }
+.suku.dibaca { color: #b0123c; }
+.catatan { margin: 0; font-family: 'Andika', sans-serif; font-size: 1.1rem; }
+.nomor-putih { background: var(--putih); font-weight: 800; font-size: 1.25rem; }
+
 /* ---------- Surah ---------- */
 .ayat { padding: 1rem 1.1rem 1.1rem; text-align: right; width: 100%; }
 .ayat .arab { font-size: clamp(2rem, 7.5vw, 3rem); line-height: 2.05; font-weight: 400; }
@@ -140,6 +160,7 @@ svg.isi { fill: currentColor; stroke-width: 1.5; }
 .pilihan .baca { font-size: clamp(1.9rem, 8.5vw, 4rem); line-height: 1.2; }
 .pilihan .panjang { font-size: clamp(1.3rem, 5.6vw, 3rem); }
 .pilihan .arab { font-size: clamp(3.25rem, 15vw, 5rem); line-height: 1.6; }
+.pilihan .arab.panjang { font-size: clamp(1.75rem, 7.5vw, 4rem); line-height: 1.9; }
 .pilihan.benar { --muka: #8be3a1; --sisi: #2f9950; }
 .pilihan.salah { --muka: #e3e7ef; --sisi: #b4bccb; color: #69738f; animation: geleng .4s; }
 @keyframes geleng { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
@@ -166,4 +187,5 @@ svg.isi { fill: currentColor; stroke-width: 1.5; }
   .potongan.kecil { font-size: 1.8rem; }
   .kartu { min-height: 11rem; }
   .pilihan { min-height: 13rem; }
+  .iqra-kata { grid-column: span 2; }
 }
