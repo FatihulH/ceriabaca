@@ -71,7 +71,7 @@ function muatKemajuan() {
   iqraSelesai = new Set(anak ? simpan.baca(`iqra/${anak}`, []) : []);
   tulisSelesai = new Set(anak ? simpan.baca(`tulis/${anak}`, []) : []);
   hafalan = new Set(anak ? simpan.baca(`hafalan/${anak}`, []) : []);
-  pencarian = { teks: '', juz: 0 };
+  pencarian = { teks: '', juz: juzDipilih = 30 };
   $('#jumlah-bintang').textContent = jumlahBintang;
   $('.bintang').hidden = !anak;
 }
@@ -848,12 +848,71 @@ function halamanSurah(s) {
 
 /* ---------- Hafalan Al-Qur'an ----------
    Tiap ayat: dengar berulang, tutup tulisannya sedikit demi sedikit, lalu tandai hafal.
-   Uji: semua ayat tertutup dan dibuka satu per satu untuk mencocokkan. */
-const ayatHafal = (s) => s.ayat.filter((_, i) => hafalan.has(`${s.nomor}/${i + 1}`)).length;
-const kemajuanHafal = (s) => tr('{n} dari {total} ayat hafal', { n: ayatHafal(s), total: s.ayat.length });
+   Uji: semua ayat tertutup dan dibuka satu per satu untuk mencocokkan.
+   Daftar surah (DAFTAR_SURAH, AWAL_JUZ) langsung tersedia; teks ayat dimuat per juz saat dibutuhkan. */
+const urutAyat = (nomor, n) => DAFTAR_SURAH[nomor - 1].awal + n - 1; // 1 sampai 6236
+const JUMLAH_AYAT = urutAyat(114, 6);
+const AWAL_URUT = [...AWAL_JUZ.map(([nomor, n]) => urutAyat(nomor, n)), JUMLAH_AYAT + 1];
+
+const utuh = (s) => ({ s, dari: 1, sampai: s.jumlah });
+
+/* Surah di dalam satu juz beserta rentang ayatnya. Juz 30 dimulai dari surah terpendek agar mudah bagi anak. */
+function isiJuz(juz) {
+  const [mulai, akhir] = [AWAL_URUT[juz - 1], AWAL_URUT[juz] - 1];
+  const isi = DAFTAR_SURAH.filter((s) => s.awal <= akhir && s.awal + s.jumlah > mulai).map((s) => ({
+    s, dari: Math.max(1, mulai - s.awal + 1), sampai: Math.min(s.jumlah, akhir - s.awal + 1),
+  }));
+  return juz === 30 ? isi.reverse() : isi;
+}
+
+const juzAyat = (s, n) => AWAL_URUT.findIndex((awal) => awal > urutAyat(s.nomor, n));
+
+const teksSurah = {}; // teksSurah[nomor][n - 1] = [arab, latin, arti, artiEn]
+const janjiJuz = {};
+const juzSiap = new Set();
+
+// Dipanggil oleh quran/juz-N.js
+function tambahJuz(juz, isi) {
+  for (const [nomor, dari, ayat] of isi) ayat.forEach((a, i) => { (teksSurah[nomor] ??= [])[dari - 1 + i] = a; });
+  juzSiap.add(juz);
+}
+
+function muatJuz(juz) {
+  janjiJuz[juz] ??= new Promise((beres, gagal) => {
+    const skrip = el('script', { src: `quran/juz-${juz}.js` });
+    skrip.onload = () => (juzSiap.has(juz) ? beres() : skrip.onerror());
+    skrip.onerror = () => { delete janjiJuz[juz]; skrip.remove(); gagal(new Error(skrip.src)); };
+    document.head.append(skrip);
+  });
+  return janjiJuz[juz];
+}
+
+const SEMUA_JUZ = AWAL_JUZ.map((_, i) => i + 1);
+const belumSiap = (daftarJuz) => [...new Set(daftarJuz)].filter((juz) => !juzSiap.has(juz));
+const juzSurah = (s) => SEMUA_JUZ.slice(juzAyat(s, 1) - 1, juzAyat(s, s.jumlah));
+const artiAyat = (s, n) => teksSurah[s.nomor][n - 1][bahasa === 'en' ? 3 : 2];
+
+/* Mengisi wadah dengan tanda memuat, lalu menjalankan lanjut() bila wadah itu masih dilihat */
+async function sesudahMuat(wadah, daftarJuz, lanjut) {
+  const tanda = el('p', { class: 'catatan text-center', role: 'status' }, tr('Memuat ayat…'));
+  wadah.append(tanda);
+  try {
+    await Promise.all(belumSiap(daftarJuz).map(muatJuz));
+    if (tanda.isConnected) lanjut();
+  } catch {
+    if (!tanda.isConnected) return;
+    tanda.replaceWith(el('div', { class: 'flex flex-col items-center gap-3' },
+      el('p', { class: 'catatan text-center', role: 'status' }, tr('Ayat belum termuat. Periksa sambungan internet, lalu coba lagi.')),
+      el('button', { class: 'balok biru tombol-doa', onclick: lanjut }, ikon('ulang'), tr('Coba lagi'))));
+  }
+}
+
+const deretAngka = (dari, sampai) => Array.from({ length: sampai - dari + 1 }, (_, i) => dari + i);
+const sudahHafal = (s, n) => hafalan.has(`${s.nomor}/${n}`);
+const jumlahHafal = ({ s, dari, sampai }) => deretAngka(dari, sampai).filter((n) => sudahHafal(s, n)).length;
 
 function tandaiHafal(s, daftarAyat, hafal = true) {
-  const baru = daftarAyat.filter((n) => hafal !== hafalan.has(`${s.nomor}/${n}`));
+  const baru = daftarAyat.filter((n) => hafal !== sudahHafal(s, n));
   baru.forEach((n) => hafalan[hafal ? 'add' : 'delete'](`${s.nomor}/${n}`));
   simpan.tulis(`hafalan/${anak}`, [...hafalan]);
   if (!hafal || !baru.length) return;
@@ -861,11 +920,6 @@ function tandaiHafal(s, daftarAyat, hafal = true) {
   konfeti();
   nada([523, 659, 784]);
 }
-
-const SURAH_HAFALAN = [...SURAH, ...SURAH_JUZ30]; // Al-Fatihah dan seluruh Juz 30
-
-const juzSurah = (s) => (s.nomor === 1 ? 1 : 30);
-const JUZ_HAFALAN = [...new Set(SURAH_HAFALAN.map(juzSurah))].sort((a, b) => a - b);
 
 /* ---------- Pencarian hafalan ----------
    Ejaan Latin dilipat supaya "quraish", "kawthar", atau "an nas" tetap ketemu */
@@ -879,122 +933,185 @@ const lipatLatin = (teks, th = 's', dh = 'z') => tanpaTanda(teks)
 const ragamLatin = (teks) => [...new Set(['s', 't'].flatMap((th) => ['z', 'd'].map((dh) => lipatLatin(teks, th, dh))))].filter(Boolean);
 const lipatArab = (teks) => teks.replace(/[^\u0621-\u064A\u0671]/g, '').replace(/[أإآٱءىا\u0640]/g, '').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ة/g, 'ه');
 
-let indeksHafalan;
-function siapkanIndeks() {
-  indeksHafalan ??= SURAH_HAFALAN.map((s) => ({
-    s,
-    nama: lipatLatin(s.nama),
-    arab: lipatArab(s.arab),
-    arti: tanpaTanda(`${s.arti} | ${SURAH_EN[s.nomor].arti}`),
-    ayat: s.ayat.map((a, i) => ({
-      latin: lipatLatin(a.latin), arab: lipatArab(a.arab), arti: tanpaTanda(`${a.arti} | ${SURAH_EN[s.nomor].ayat[i]}`),
-    })),
-  }));
-  return indeksHafalan;
+// Sebutan lain yang juga sering dipakai
+const NAMA_LAIN = {
+  3: ['Ali Imron'], 9: ["Bara'ah"], 17: ['Bani Israil'], 18: ['Al-Kahfi'], 32: ['As-Sajadah'], 35: ["Al-Mala'ikah"],
+  40: ["Al-Mu'min"], 41: ['Ha Mim Sajdah'], 76: ['Ad-Dahr'], 94: ['Asy-Syarh'], 111: ['Al-Masad'],
+};
+const INDEKS_SURAH = DAFTAR_SURAH.map((s) => ({
+  s, nama: [s.nama, ...(NAMA_LAIN[s.nomor] ?? [])].map((x) => lipatLatin(x)), arab: lipatArab(s.arab), arti: tanpaTanda(`${s.arti} | ${s.artiEn}`),
+}));
+
+let indeksAyat; // disusun sekali, setelah semua juz termuat
+function semuaAyat() {
+  indeksAyat ??= DAFTAR_SURAH.flatMap((s) => teksSurah[s.nomor].map(([arab, latin, arti, artiEn], i) => ({
+    s, n: i + 1, juz: juzAyat(s, i + 1), latin: lipatLatin(latin), arab: lipatArab(arab), arti: tanpaTanda(`${arti} | ${artiEn}`),
+  })));
+  return indeksAyat;
 }
 
-/* Hasil: { surah: [s], ayat: [{ s, n }], juz } . Mengenali "112", "al ikhlas 3", "112:3", "ayat 5", "juz 30". */
+/* Hasil: { surah: [{ s, dari, sampai }], ayat: [{ s, n }], isi } dengan isi = fungsi untuk mencari di dalam teks ayat.
+   Mengenali "36", "yasin", "yasin 9", "2:255", "ayat 5", "juz 29", dan kata Arab, Latin, atau arti. */
 function cariHafalan(teks, juz) {
   const bersih = tanpaTanda(teks).trim().replace(/^(surah|surat|sura|qs\.?|q\.?s\.?)\s+/, '');
   const [, nomorJuz] = bersih.match(/^ju[zs]\s*'?\s*(\d+)$/) ?? [];
-  if (nomorJuz) return { juz: Number(nomorJuz), surah: SURAH_HAFALAN.filter((s) => juzSurah(s) === Number(nomorJuz)), ayat: [] };
+  if (nomorJuz) return { surah: SEMUA_JUZ.includes(Number(nomorJuz)) ? isiJuz(Number(nomorJuz)) : [], ayat: [] };
 
-  const indeks = siapkanIndeks().filter(({ s }) => !juz || juzSurah(s) === juz);
+  const wilayah = juz ? isiJuz(juz) : DAFTAR_SURAH.map(utuh);
+  const rentang = new Map(wilayah.map((x) => [x.s, x]));
+  const indeks = INDEKS_SURAH.filter(({ s }) => rentang.has(s));
+  const ayatNomor = (daftar, n) => daftar.filter(({ s }) => n >= rentang.get(s).dari && n <= rentang.get(s).sampai).map(({ s }) => ({ s, n }));
   const arab = lipatArab(teks);
+  if (/^ayat(ul|u l)?[\s-]*kurs/.test(bersih)) return { surah: [], ayat: ayatNomor(indeks.filter(({ s }) => s.nomor === 2), 255) };
+
   const cocokSurah = (kunci) => {
     if (/^\d+$/.test(kunci)) return indeks.filter(({ s }) => s.nomor === Number(kunci));
     const ragam = ragamLatin(kunci);
-    const nama = indeks.filter((x) => ragam.some((r) => x.nama.includes(r)));
-    const tepat = nama.filter((x) => ragam.some((r) => x.nama === r || x.nama === `al${r}`));
+    const nama = indeks.filter((x) => ragam.some((r) => x.nama.some((k) => k.includes(r))));
+    const tepat = nama.filter((x) => ragam.some((r) => x.nama.some((k) => k === r || k === `al${r}`)));
     if (tepat.length) return tepat;
     return nama.length ? nama : indeks.filter((x) => kunci.length > 2 && x.arti.includes(kunci));
   };
 
   const [, hanyaAyat] = bersih.match(/^(?:ayat|ayah|verse)\s*(\d+)$/) ?? [];
-  if (hanyaAyat) return { surah: [], ayat: indeks.filter(({ s }) => s.ayat[hanyaAyat - 1]).map(({ s }) => ({ s, n: Number(hanyaAyat) })) };
+  if (hanyaAyat) return { surah: [], ayat: ayatNomor(indeks, Number(hanyaAyat)) };
 
   const [, sebelum, nomorAyat] = bersih.match(/^(.+?)(?:\s*:\s*|\s+)(?:(?:ayat|ayah|verse)\s*)?(\d+)$/) ?? [];
-  if (nomorAyat) {
-    const ayat = cocokSurah(sebelum.trim()).filter(({ s }) => s.ayat[nomorAyat - 1]).map(({ s }) => ({ s, n: Number(nomorAyat) }));
-    return { surah: [], ayat };
-  }
+  if (nomorAyat) return { surah: [], ayat: ayatNomor(cocokSurah(sebelum.trim()), Number(nomorAyat)) };
 
+  const cariIsi = (cocok) => () => semuaAyat().filter((a) => (!juz || a.juz === juz) && cocok(a));
   if (arab) {
     return {
-      surah: indeks.filter((x) => x.arab.includes(arab)).map((x) => x.s),
-      ayat: arab.length < 2 ? [] : indeks.flatMap((x) => x.ayat.flatMap((a, i) => (a.arab.includes(arab) ? [{ s: x.s, n: i + 1 }] : []))),
+      surah: indeks.filter((x) => x.arab.includes(arab)).map(({ s }) => rentang.get(s)),
+      ayat: [],
+      isi: arab.length > 1 && cariIsi((a) => a.arab.includes(arab)),
     };
   }
   const ragam = ragamLatin(bersih).filter((r) => r.length > 2);
-  const surah = cocokSurah(bersih).map((x) => x.s);
-  const ayat = bersih.length < 3 || /^\d+$/.test(bersih) ? [] : indeks.flatMap((x) => x.ayat.flatMap((a, i) =>
-    (a.arti.includes(bersih) || ragam.some((r) => a.latin.includes(r)) ? [{ s: x.s, n: i + 1 }] : [])));
-  return { surah, ayat };
+  return {
+    surah: cocokSurah(bersih).map(({ s }) => rentang.get(s)),
+    ayat: [],
+    isi: bersih.length > 2 && !/^\d+$/.test(bersih) && cariIsi((a) => a.arti.includes(bersih) || ragam.some((r) => a.latin.includes(r))),
+  };
 }
 
 const BATAS_AYAT = 40;
-let pencarian = { teks: '', juz: 0 }; // tetap ada saat anak kembali dari satu surah
+let pencarian = { teks: '', juz: 30 }; // tetap ada saat kembali dari satu surah
+let juzDipilih = 30; // juz yang dibuka kembali setelah pencarian dihapus
 
 function halamanDaftarHafalan() {
   const hasil = el('div');
-  const kartuSurah = (s, i) => {
-    const jumlah = ayatHafal(s);
-    return el('a', { href: `#/hafalan/${s.nomor}`, class: `balok ${warna(i)} menu-surah flex items-center gap-3 p-4` },
+  const kartuSurah = ({ s, dari, sampai }, i) => {
+    const total = sampai - dari + 1;
+    const jumlah = jumlahHafal({ s, dari, sampai });
+    const sebagian = total < s.jumlah;
+    const lanjut = sebagian ? deretAngka(dari, sampai).find((n) => !sudahHafal(s, n)) ?? dari : 0;
+    return el('a', { href: `#/hafalan/${s.nomor}${lanjut ? `/${lanjut}` : ''}`, class: `balok ${warna(i)} menu-surah flex items-center gap-3 p-4` },
       gambarMenu('nomor-surah', s.nomor),
       el('span', { class: 'min-w-0 flex-1' },
         el('span', { class: 'judul block text-2xl leading-tight' }, s.nama),
-        el('span', { class: 'block text-base' }, kemajuanHafal(s)),
-        el('span', { class: 'batang-hafal', 'aria-hidden': 'true' }, el('span', { style: `width: ${(jumlah / s.ayat.length) * 100}%` }))),
-      el('span', { class: `text-4xl ${jumlah === s.ayat.length ? '' : 'invisible'}`, 'aria-hidden': 'true' }, '🏅'));
+        sebagian && el('span', { class: 'judul block text-lg leading-tight' }, tr('Ayat {a} sampai {b}', { a: dari, b: sampai })),
+        el('span', { class: 'block text-base' }, tr('{n} dari {total} ayat hafal', { n: jumlah, total })),
+        el('span', { class: 'batang-hafal', 'aria-hidden': 'true' }, el('span', { style: `width: ${(jumlah / total) * 100}%` }))),
+      el('span', { class: `text-4xl ${jumlah === total ? '' : 'invisible'}`, 'aria-hidden': 'true' }, '🏅'));
   };
-  const kartuAyat = ({ s, n }) => el('a', { href: `#/hafalan/${s.nomor}/${n}`, class: 'balok polos ayat hasil-ayat block' },
-    el('span', { class: 'mb-1 flex items-center justify-between gap-2', dir: 'ltr' },
-      el('span', { class: 'judul text-lg leading-tight' }, tr('{surah} ayat {n}', { surah: s.nama, n })),
-      hafalan.has(`${s.nomor}/${n}`) && el('span', { role: 'img', 'aria-label': tr('Hafal!') }, '⭐')),
-    el('span', { class: 'arab block', lang: 'ar' }, s.ayat[n - 1].arab),
-    el('span', { class: 'latin mt-1 block text-left' }, s.ayat[n - 1].latin),
-    el('span', { class: 'arti mt-1 block text-left' }, surahTampil(s).ayat[n - 1]));
+  const kartuAyat = ({ s, n }) => {
+    const [arab, latin] = teksSurah[s.nomor][n - 1];
+    return el('a', { href: `#/hafalan/${s.nomor}/${n}`, class: 'balok polos ayat hasil-ayat block' },
+      el('span', { class: 'mb-1 flex items-center justify-between gap-2', dir: 'ltr' },
+        el('span', { class: 'judul text-lg leading-tight' }, tr('{surah} ayat {n}', { surah: s.nama, n })),
+        sudahHafal(s, n) && el('span', { role: 'img', 'aria-label': tr('Hafal!') }, '⭐')),
+      el('span', { class: 'arab block', lang: 'ar' }, arab),
+      el('span', { class: 'latin mt-1 block text-left' }, latin),
+      el('span', { class: 'arti mt-1 block text-left' }, artiAyat(s, n)));
+  };
+
+  const tampilkanAyat = (wadah, ayat) => {
+    const tampil = ayat.slice(0, BATAS_AYAT);
+    const perlu = tampil.map(({ s, n }) => juzAyat(s, n));
+    if (belumSiap(perlu).length) { sesudahMuat(wadah, perlu, () => { wadah.replaceChildren(); tampilkanAyat(wadah, ayat); }); return; }
+    wadah.append(
+      el('p', { class: 'judul mb-2 mt-4 text-xl', role: 'status' }, tr('{n} ayat ditemukan', { n: ayat.length })),
+      el('div', { class: 'flex flex-col gap-3' }, tampil.map(kartuAyat)));
+    if (ayat.length > BATAS_AYAT) {
+      wadah.append(el('p', { class: 'catatan mt-3 text-center' }, tr('Hanya {n} ayat pertama yang ditampilkan. Tulis lebih lengkap agar lebih tepat.', { n: BATAS_AYAT })));
+    }
+  };
 
   const tampilkan = () => {
     const { teks, juz } = pencarian;
     hapus.hidden = !teks;
     kepingJuz.forEach((k) => k.setAttribute('aria-pressed', Number(k.value) === juz));
-    const temuan = teks.trim() ? cariHafalan(teks, juz) : { surah: SURAH_HAFALAN.filter((s) => !juz || juzSurah(s) === juz), ayat: [] };
-    const { surah, ayat } = temuan;
-    const kosong = !surah.length && !ayat.length;
-    const belumAda = kosong && temuan.juz;
+    const { surah, ayat, isi } = teks.trim() ? cariHafalan(teks, juz) : { surah: juz ? isiJuz(juz) : DAFTAR_SURAH.map(utuh), ayat: [] };
+    const wadahAyat = el('div');
+    const kosong = () => el('p', { class: 'catatan text-center', role: 'status' }, tr('Belum ketemu. Coba nama surah, nomor seperti 112:3, atau kata dalam ayat.'));
     hasil.replaceChildren(...[
-      kosong && el('p', { class: 'catatan text-center', role: 'status' }, belumAda
-        ? tr('Juz {n} belum ada. Yang tersedia: Juz 1 (Al-Fatihah) dan Juz 30.', { n: temuan.juz })
-        : tr('Belum ketemu. Coba nama surah, nomor seperti 112:3, atau kata dalam ayat.')),
       surah.length > 0 && el('div', { class: 'grid gap-4 sm:grid-cols-2' }, surah.map(kartuSurah)),
-      ayat.length > 0 && el('p', { class: 'judul mb-2 mt-4 text-xl', role: 'status' }, tr('{n} ayat ditemukan', { n: ayat.length })),
-      ayat.length > 0 && el('div', { class: 'flex flex-col gap-3' }, ayat.slice(0, BATAS_AYAT).map(kartuAyat)),
-      ayat.length > BATAS_AYAT && el('p', { class: 'catatan mt-3 text-center' }, tr('Hanya {n} ayat pertama yang ditampilkan. Tulis lebih lengkap agar lebih tepat.', { n: BATAS_AYAT })),
+      wadahAyat,
     ].filter(Boolean));
+
+    const cariDiAyat = () => {
+      wadahAyat.replaceChildren();
+      if (belumSiap(SEMUA_JUZ).length) { sesudahMuat(wadahAyat, SEMUA_JUZ, cariDiAyat); return; }
+      const temuan = isi();
+      if (temuan.length) tampilkanAyat(wadahAyat, temuan);
+      else if (!surah.length) wadahAyat.append(kosong());
+    };
+    if (ayat.length) tampilkanAyat(wadahAyat, ayat);
+    else if (!isi) { if (!surah.length) wadahAyat.append(kosong()); }
+    else if (!surah.length || !belumSiap(SEMUA_JUZ).length) cariDiAyat();
+    // Nama surah sudah ketemu: isi 6236 ayat baru dimuat bila memang diminta
+    else wadahAyat.append(el('div', { class: 'mt-4 flex' }, el('button', { class: 'balok polos tombol-doa', onclick: cariDiAyat }, ikon('cari'), tr('Cari juga di isi ayat'))));
   };
 
+  let tunda;
   const isian = el('input', {
     type: 'search', class: 'isian isian-cari baca', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search',
     placeholder: tr('Cari surah, ayat, juz'), 'aria-label': tr('Cari surah, ayat, juz'), dir: 'auto',
-    oninput: () => { pencarian.teks = isian.value; tampilkan(); },
+    oninput: () => {
+      // Pencarian baru menjangkau seluruh Al-Qur'an; keping juz bisa dipakai untuk menyaringnya
+      if (!pencarian.teks.trim()) pencarian.juz = 0;
+      pencarian.teks = isian.value;
+      if (!pencarian.teks.trim()) pencarian.juz = juzDipilih;
+      hapus.hidden = !pencarian.teks;
+      clearTimeout(tunda);
+      tunda = setTimeout(() => { if (isian.isConnected) { tampilkan(); keTengah(); } }, 200);
+    },
   });
   isian.value = pencarian.teks;
   const hapus = el('button', {
     type: 'button', class: 'hapus-cari', 'aria-label': tr('Hapus pencarian'),
-    onclick: () => { pencarian.teks = isian.value = ''; tampilkan(); isian.focus(); },
+    onclick: () => {
+      clearTimeout(tunda);
+      isian.value = '';
+      pencarian = { teks: '', juz: juzDipilih };
+      tampilkan();
+      keTengah();
+      isian.focus();
+    },
   }, ikon('hapus'));
-  const kepingJuz = [0, ...JUZ_HAFALAN].map((n) => el('button', {
-    type: 'button', class: 'keping', value: n, onclick: () => { pencarian.juz = n; tampilkan(); },
+  const kepingJuz = [0, ...SEMUA_JUZ].map((n) => el('button', {
+    type: 'button', class: 'keping', value: n,
+    onclick: () => {
+      pencarian.juz = n;
+      if (!pencarian.teks.trim()) juzDipilih = n;
+      tampilkan();
+      keTengah('smooth');
+    },
   }, n ? `Juz ${n}` : tr('Semua')));
+  const deretJuz = el('div', { class: 'deret relative -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-2 pt-1' }, kepingJuz);
+  const keTengah = (gerak) => gulirKe(deretJuz, kepingJuz[pencarian.juz], gerak);
 
   layar.append(
     el('form', { class: 'kotak-cari', role: 'search', onsubmit: (e) => { e.preventDefault(); isian.blur(); } }, ikon('cari'), isian, hapus),
-    el('p', { class: 'petunjuk-cari' }, tr('Contoh: An-Nas, 112:3, juz 30')),
-    el('div', { class: 'mb-4 flex flex-wrap gap-2' }, kepingJuz),
+    el('p', { class: 'petunjuk-cari' }, tr('Contoh: Yasin, 2:255, juz 30')),
+    deretJuz,
     hasil);
   tampilkan();
+  keTengah();
 }
+
+const gulirKe = (deret, keping, behavior = 'instant') => deret.scrollTo({ left: keping.offsetLeft - deret.clientWidth / 2 + keping.offsetWidth / 2, behavior });
 
 /* Memecah ayat menjadi kata yang bisa ditutup. Tanda waqaf ikut kata sebelumnya. */
 function kataAyat(arab) {
@@ -1009,32 +1126,57 @@ function kataAyat(arab) {
 const ULANGAN = [1, 3, 5, 10];
 let ulangan = 3;
 
+const PANJANG_BAGIAN = 10; // surah panjang dihafal sepuluh ayat demi sepuluh ayat
+const SURAH_PANJANG = 50;
+
 function halamanHafalan(s, ayatDibuka) {
-  const arti = surahTampil(s).ayat;
-  const jumlah = s.ayat.length;
-  const putarAyat = (n, g) => putarMurottal(s.nomor, n, s.awal + n - 1, g);
-  const sudah = (n) => hafalan.has(`${s.nomor}/${n}`);
+  if (belumSiap(juzSurah(s)).length) {
+    sesudahMuat(layar, juzSurah(s), () => { layar.replaceChildren(); halamanHafalan(s, ayatDibuka); });
+    return;
+  }
+  const teks = teksSurah[s.nomor];
+  const putarAyat = (n, g) => putarMurottal(s.nomor, n, urutAyat(s.nomor, n), g);
+  const sudah = (n) => sudahHafal(s, n);
   const isi = el('div');
 
-  const keping = Array.from({ length: jumlah + 1 }, (_, i) => el('button', {
-    class: 'keping keping-ayat', onclick: () => buka(i + 1),
-  }));
-  const deret = el('div', { class: 'deret relative -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-2 pt-1' }, keping);
-  const segarkan = (dipilih) => keping.forEach((k, i) => {
-    const n = i + 1;
-    k.setAttribute('aria-pressed', n === dipilih);
-    if (n > jumlah) { k.textContent = tr('Uji'); return; }
-    k.classList.toggle('hafal', sudah(n));
-    k.textContent = n;
-    k.setAttribute('aria-label', tr(sudah(n) ? 'Ayat {n}, hafal' : 'Ayat {n}', { n }));
-  });
+  const panjang = s.jumlah > SURAH_PANJANG ? PANJANG_BAGIAN : s.jumlah;
+  const semuaBagian = Array.from({ length: Math.ceil(s.jumlah / panjang) }, (_, i) => deretAngka(i * panjang + 1, Math.min((i + 1) * panjang, s.jumlah)));
+  let bagian; // nomor ayat yang sedang dihafal, misalnya [11, 12, ..., 20]
+  let keping = [];
+  const kepingBagian = semuaBagian.map((b) => el('button', { class: 'keping keping-ayat', onclick: () => bukaBagian(b) }, b.length > 1 ? `${b[0]}–${b.at(-1)}` : b[0]));
+  const deretBagian = el('div', { class: 'deret relative -mx-4 mb-1 flex gap-2 overflow-x-auto px-4 pb-2 pt-1', role: 'group', 'aria-label': tr('Bagian ayat') }, kepingBagian);
+  const deret = el('div', { class: 'deret relative -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-2 pt-1' });
+
+  const segarkan = (dipilih) => {
+    kepingBagian.forEach((k, i) => {
+      k.setAttribute('aria-pressed', semuaBagian[i] === bagian);
+      k.classList.toggle('hafal', semuaBagian[i].every(sudah));
+    });
+    keping.forEach((k, i) => {
+      const n = bagian[i]; // tidak ada pada keping terakhir, yaitu Uji
+      k.setAttribute('aria-pressed', n === dipilih);
+      if (!n) { k.textContent = tr('Uji'); return; }
+      k.classList.toggle('hafal', sudah(n));
+      k.textContent = n;
+      k.setAttribute('aria-label', tr(sudah(n) ? 'Ayat {n}, hafal' : 'Ayat {n}', { n }));
+    });
+  };
+  // Tanpa nomor ayat berarti membuka ujian bagian ini
   const buka = (n) => {
     mulaiSuara();
+    const b = n ? semuaBagian[Math.ceil(n / panjang) - 1] : bagian;
+    const pindah = b !== bagian;
+    if (pindah) {
+      bagian = b;
+      keping = [...b, undefined].map((x) => el('button', { class: 'keping keping-ayat', onclick: () => buka(x) }));
+      deret.replaceChildren(...keping);
+    }
     segarkan(n);
-    const k = keping[n - 1];
-    deret.scrollTo({ left: k.offsetLeft - deret.clientWidth / 2 + k.offsetWidth / 2, behavior: 'smooth' });
-    isi.replaceChildren(...(n > jumlah ? panelUji() : panelAyat(n)));
+    gulirKe(deretBagian, kepingBagian[semuaBagian.indexOf(b)], 'smooth');
+    gulirKe(deret, keping[n ? b.indexOf(n) : b.length], pindah ? 'instant' : 'smooth');
+    isi.replaceChildren(...(n ? panelAyat(n) : panelUji()));
   };
+  const bukaBagian = (b) => buka(b.find((n) => !sudah(n)) ?? b[0]);
 
   /* Tombol putar yang menjadi tombol berhenti selama bersuara */
   const tombolPutar = (kelas, label, mainkan) => {
@@ -1057,11 +1199,11 @@ function halamanHafalan(s, ayatDibuka) {
   };
 
   function panelAyat(n) {
-    const kata = kataAyat(s.ayat[n - 1].arab);
-    const latin = el('span', { class: 'latin mt-1 block text-left' }, s.ayat[n - 1].latin);
+    const kata = kataAyat(teks[n - 1][0]);
+    const latin = el('span', { class: 'latin mt-1 block text-left' }, teks[n - 1][1]);
     const kartu = el('div', { class: 'balok polos ayat' },
       el('span', { class: 'arab block', lang: 'ar', dir: 'rtl' }, kata.flatMap((k) => [k, ' '])), latin,
-      el('span', { class: 'arti mt-1 block text-left' }, arti[n - 1]));
+      el('span', { class: 'arti mt-1 block text-left' }, artiAyat(s, n)));
 
     // Kata yang tertutup bisa diketuk untuk mengintip sebentar
     kata.forEach((k) => k.addEventListener('click', () => {
@@ -1094,7 +1236,7 @@ function halamanHafalan(s, ayatDibuka) {
     });
     const tulisKali = () => { kali.textContent = `${ulangan}×`; kali.setAttribute('aria-label', tr('Ulang {n} kali', { n: ulangan })); };
     tulisKali();
-    const sambung = n > 1 && tombolPutar('biru', tr('Dari ayat 1'), (g) => bunyikan(g, Array.from({ length: n }, (_, i) => i + 1)));
+    const sambung = n > bagian[0] && tombolPutar('biru', tr('Dari ayat {n}', { n: bagian[0] }), (g) => bunyikan(g, deretAngka(bagian[0], n)));
 
     const hafal = el('button', {
       class: 'balok kuning tombol-doa',
@@ -1107,9 +1249,8 @@ function halamanHafalan(s, ayatDibuka) {
         if (!jadiHafal) return;
         await jeda(1200);
         if (!hafal.isConnected || !sudah(n)) return;
-        // Lanjut ke ayat berikutnya yang belum hafal, atau ke ujian bila sudah semua
-        const berikut = Array.from({ length: jumlah }, (_, i) => ((n + i) % jumlah) + 1).find((x) => !sudah(x));
-        buka(berikut ?? jumlah + 1);
+        // Lanjut ke ayat berikutnya yang belum hafal, atau ke ujian bila bagian ini sudah semua
+        buka(bagian.find((x) => x > n && !sudah(x)) ?? bagian.find((x) => !sudah(x)));
       },
     });
     const tulisHafal = () => {
@@ -1129,17 +1270,18 @@ function halamanHafalan(s, ayatDibuka) {
 
   function panelUji() {
     let terbuka = 0;
-    const kartu = s.ayat.map((a, i) => el('button', {
+    const jumlah = bagian.length;
+    const kartu = bagian.map((n, i) => el('button', {
       class: 'balok polos ayat uji',
       onclick: async () => {
         if (i > terbuka) return;
         if (i === terbuka) bukaBerikut();
         const g = mulaiSuara();
-        await sambilMenyala(kartu[i], putarAyat(i + 1, g));
+        await sambilMenyala(kartu[i], putarAyat(n, g));
       },
     },
-    el('span', { class: 'nomor', 'aria-hidden': 'true' }, i + 1),
-    el('span', { class: 'arab block flex-1', lang: 'ar', dir: 'rtl' }, a.arab)));
+    el('span', { class: 'nomor', 'aria-hidden': 'true' }, n),
+    el('span', { class: 'arab block flex-1', lang: 'ar', dir: 'rtl' }, teks[n - 1][0])));
     const aksi = el('div', { class: 'pemutar mt-4 flex gap-3' });
     const bukaBerikut = () => {
       terbuka++;
@@ -1149,10 +1291,10 @@ function halamanHafalan(s, ayatDibuka) {
     const tampilkan = () => {
       kartu.forEach((k, i) => {
         k.classList.toggle('tertutup', i >= terbuka);
-        k.setAttribute('aria-label', tr(i >= terbuka ? 'Buka ayat {n}' : 'Ayat {n}', { n: i + 1 }));
+        k.setAttribute('aria-label', tr(i >= terbuka ? 'Buka ayat {n}' : 'Ayat {n}', { n: bagian[i] }));
       });
       aksi.replaceChildren(...(terbuka < jumlah
-        ? [el('button', { class: 'balok hijau tombol-doa', onclick: () => { mulaiSuara(); bukaBerikut(); } }, tr('Buka ayat {n}', { n: terbuka + 1 }))]
+        ? [el('button', { class: 'balok hijau tombol-doa', onclick: () => { mulaiSuara(); bukaBerikut(); } }, tr('Buka ayat {n}', { n: bagian[terbuka] }))]
         : [
           el('button', { class: 'balok biru tombol-doa', onclick: () => { mulaiSuara(); terbuka = 0; tampilkan(); scrollTo({ top: 0, behavior: 'smooth' }); } }, ikon('ulang'), tr('Coba lagi')),
           el('button', {
@@ -1160,12 +1302,16 @@ function halamanHafalan(s, ayatDibuka) {
             onclick: async (e) => {
               e.currentTarget.disabled = true;
               const g = mulaiSuara();
-              const semua = s.ayat.map((_, i) => i + 1);
-              if (semua.every(sudah)) { konfeti(); nada([523, 659, 784, 1047]); } else tandaiHafal(s, semua);
-              segarkan(jumlah + 1);
-              pesan(tr('Masya Allah, hafal satu surah!'));
+              if (bagian.every(sudah)) { konfeti(); nada([523, 659, 784, 1047]); } else tandaiHafal(s, bagian);
+              segarkan();
+              const berikut = semuaBagian[semuaBagian.indexOf(bagian) + 1];
+              if (berikut) e.currentTarget.replaceWith(el('button', { class: 'balok hijau tombol-doa', onclick: () => bukaBagian(berikut) }, tr('Lanjut ke ayat {n}', { n: berikut[0] }), ikon('lanjut')));
+              const pujian = deretAngka(1, s.jumlah).every(sudah)
+                ? tr('Masya Allah, hafal satu surah!')
+                : tr('Masya Allah, hafal ayat {a} sampai {b}!', { a: bagian[0], b: bagian.at(-1) });
+              pesan(pujian);
               await jeda(600);
-              if (masihGiliran(g)) await bicara(tr('Masya Allah, hafal satu surah!'), suaraTampilan());
+              if (masihGiliran(g)) await bicara(pujian, suaraTampilan());
             },
           }, ikon('beres'), tr('Semua benar!')),
         ]));
@@ -1177,9 +1323,12 @@ function halamanHafalan(s, ayatDibuka) {
     ];
   }
 
-  layar.append(deret, isi);
-  if (s.ayat[ayatDibuka - 1]) buka(ayatDibuka);
-  else buka((s.ayat.findIndex((_, i) => !sudah(i + 1)) + 1) || jumlah + 1);
+  layar.append(semuaBagian.length > 1 ? deretBagian : '', deret, isi);
+  const belum = deretAngka(1, s.jumlah).find((n) => !sudah(n));
+  if (teks[ayatDibuka - 1]) buka(ayatDibuka);
+  else if (belum) buka(belum);
+  else if (semuaBagian.length > 1) buka(1);
+  else { buka(1); buka(); } // surah pendek yang sudah hafal langsung diuji
 }
 
 /* ---------- Doa sehari-hari ---------- */
@@ -1985,7 +2134,7 @@ function tampilkanHalaman() {
     judul = tr(m.nama);
     halamanDaftarSurah();
   } else if (a === 'hafalan') {
-    const dipilih = SURAH_HAFALAN.find((x) => x.nomor === Number(b));
+    const dipilih = DAFTAR_SURAH[Number(b) - 1];
     judul = dipilih?.nama ?? tr(m.nama);
     if (dipilih) { kembali = '#/hafalan'; halamanHafalan(dipilih, Number(c)); } else halamanDaftarHafalan();
   } else if (doa) {

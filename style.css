@@ -204,6 +204,7 @@ a:hover > .gambar-menu, a:focus-visible > .gambar-menu { transform: scale(1.08) 
   border-radius: 1rem; background: var(--putih); box-shadow: 0 4px 0 #b9cde6;
   font-size: 1.35rem;
 }
+.deret { position: relative; display: flex; gap: .5rem; overflow-x: auto; }
 .deret .keping { flex: none; }
 .keping-tanda { padding: .25rem; }
 .keping[aria-pressed="true"] { background: var(--tinta); color: #fff; box-shadow: 0 4px 0 #101a3d; }

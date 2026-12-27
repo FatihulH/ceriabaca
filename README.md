@@ -20,7 +20,8 @@ HTML, Tailwind CSS (CDN), dan JavaScript biasa. Tidak perlu proses build.
 | `data.js` | Semua materi. Tambah kata, surah, atau doa di sini |
 | `tulis.js` | Bentuk huruf dan urutan goresan untuk Latihan Menulis |
 | `suara.js` | Rekaman hijaiyah dan kata Al-Qur'an |
-| `juz30.js` | Surah 78 sampai 92, dipakai di menu Hafalan |
+| `quran/daftar.js` | Daftar 114 surah dan awal tiap juz untuk menu Hafalan |
+| `quran/juz-1.js` sampai `juz-30.js` | Teks Arab, Latin, dan arti tiap ayat. Dimuat hanya saat juznya dibuka |
 | `bahasa.js` | Terjemahan Inggris untuk tampilan, arti surah, dan doa |
 | `gambar.js` | Gambar ikon halaman depan, tiap menu, dan doa |
 | `latar*.webp` | Gambar latar: layar lebar, langit dan masjid untuk layar tegak, serta benda langit yang bergerak |
@@ -62,8 +63,10 @@ Urutannya mengikuti tahapan metode Iqra. Latihannya disusun sendiri dari kata da
 
 ## Hafalan Al-Qur'an
 
-Pencariannya mengenali nama atau nomor surah, `112:3`, `ayat 5`, `juz 30`, dan kata dalam ayat (Latin, Arab, atau artinya).
-Berisi Al-Fatihah dan satu Juz 30 penuh, An-Naba' sampai An-Nas. Anak mendengar ayat berulang, menutup tulisannya, menandai yang sudah hafal, lalu menguji satu surah penuh.
+Pencariannya mengenali nama atau nomor surah, `2:255`, `ayat kursi`, `ayat 5`, `juz 30`, dan kata dalam ayat (Latin, Arab, atau artinya).
+Berisi 30 juz lengkap: 114 surah, 6.236 ayat. Batas juz mengikuti mushaf Kementerian Agama. Ayat didengar berulang, ditutup tulisannya, ditandai bila hafal, lalu diuji. Surah yang lebih dari 50 ayat dibagi menjadi bagian 10 ayat.
+
+Tulisan Latin dicocokkan otomatis dengan harakat teks Arabnya, dan 292 kekeliruan dari sumbernya sudah dibetulkan. Tetap minta guru mengaji memeriksa sebelum dipakai mengajar.
 Kemajuannya disimpan per anak di browser perangkat itu.
 
 ## Bahasa
@@ -73,11 +76,11 @@ Tulisan Latin untuk bacaan Arab mengikuti ejaan Indonesia di kedua bahasa.
 
 ## Sumber teks Al-Qur'an
 
-Terjemahan Inggris surah: Saheeh International (Umm Muhammad) dari tanzil.net, lewat paket npm `quran-json` (Risan Bagja Pradana, CC BY-SA 4.0). Tanda baca di akhir sebagian ayat dilengkapi untuk aplikasi ini.
+Terjemahan Inggris surah: Saheeh International (Umm Muhammad) dari tanzil.net, lewat paket npm `quran-json` (Risan Bagja Pradana, CC BY-SA 4.0) dan api.alquran.cloud. Tanda baca di akhir sebagian ayat dilengkapi untuk aplikasi ini.
 Terjemahan Inggris doa ditulis untuk aplikasi ini.
 
 Teks Arab dan terjemahan dari data Kementerian Agama RI (paket npm `quran-kemenag`).
-Transliterasi Latin ditulis untuk aplikasi ini. Mohon diperiksa guru mengaji sebelum dipakai luas.
+Transliterasi Latin surah berasal dari proyek terbuka `koncodoa`, dengan pembetulan; selebihnya ditulis untuk aplikasi ini. Mohon diperiksa guru mengaji sebelum dipakai luas.
 
 ## Sumber doa
 
