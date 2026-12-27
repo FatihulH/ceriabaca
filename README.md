@@ -1,6 +1,6 @@
 # Anak Pintar Baca Mengaji
 
-Aplikasi web untuk belajar membaca Bahasa Indonesia, Bahasa Inggris, dan mengaji.
+Aplikasi web untuk belajar membaca Bahasa Indonesia, Bahasa Inggris, mengaji, surah pendek, dan doa sehari-hari.
 HTML, Tailwind CSS (CDN), dan JavaScript biasa. Tidak perlu proses build.
 
 ## Pasang di GitHub Pages
@@ -16,9 +16,10 @@ HTML, Tailwind CSS (CDN), dan JavaScript biasa. Tidak perlu proses build.
 | `index.html` | Kerangka halaman |
 | `style.css` | Warna, balok, animasi |
 | `app.js` | Suara, tampilan, kuis |
-| `data.js` | Semua materi. Tambah kata atau surah di sini |
+| `data.js` | Semua materi. Tambah kata, surah, atau doa di sini |
 | `tulis.js` | Bentuk huruf dan urutan goresan untuk Latihan Menulis |
 | `suara.js` | Rekaman hijaiyah dan kata Al-Qur'an |
+| `gambar.js` | Gambar ikon menu di halaman depan |
 | `latar*.webp` | Gambar latar: layar lebar, langit dan masjid untuk layar tegak, serta benda langit yang bergerak |
 | `favicon.png`, `ikon-*.png`, `manifest.webmanifest` | Ikon tab browser dan ikon di layar utama HP |
 | `LISENSI-SUARA.txt` | Sumber dan lisensi rekaman |
@@ -33,6 +34,7 @@ Nama dan bintang hanya tersimpan di browser perangkat itu, tidak dikirim ke mana
 - **Indonesia dan Inggris** memakai suara bawaan perangkat, kecepatan 0,8.
 - **Hijaiyah dan Iqra** hanya memakai rekaman manusia, tidak pernah mesin suara.
 - **Surah dan Iqra 6** memakai murottal Mishary Alafasy dari everyayah.com, dengan cadangan cdn.islamic.network. Perlu internet.
+- **Doa Harian** memakai rekaman Hisnul Muslim dari repositori publik [sheikhhanif/Hisnul_Muslim_Database](https://github.com/sheikhhanif/Hisnul_Muslim_Database) dan murottal untuk doa dari Al-Qur'an. Perlu internet. Repositori itu tidak mencantumkan lisensi, jadi rekamannya hanya diputar dari sana dan tidak disalin ke sini. Tiga doa belum ada rekamannya: sebelum makan, setelah makan, dan masuk rumah.
 - **Bunyi huruf Inggris** (`s`, `a`, `t`) adalah pendekatan. Untuk bunyi yang tepat, isi `audio/phonics/s.mp3` dan seterusnya, lalu ubah `pakaiMp3Phonics` menjadi `true` di `data.js`.
 
 ### Memakai rekaman guru sendiri
@@ -40,6 +42,10 @@ Nama dan bintang hanya tersimpan di browser perangkat itu, tidak dikirim ke mana
 Taruh MP3 di `audio/hijaiyah/`, lalu ubah `pakaiRekamanSendiri` menjadi `true` di `data.js`.
 Nama file: `ba.mp3` untuk nama huruf, `ba-fathah.mp3`, `ba-kasrah.mp3`, `ba-dammah.mp3` untuk bunyinya.
 Awalan tiap huruf ada di kolom `file` pada daftar `HIJAIYAH`. File yang belum ada memakai rekaman bawaan.
+
+### Memakai rekaman doa sendiri
+
+Taruh MP3 di `audio/doa/`, lalu isi kolom `audio` pada doanya di daftar `DOA` di `data.js`, misalnya `audio: [{ file: 'audio/doa/makan.mp3' }]`.
 
 ## Latihan Menulis
 
@@ -55,3 +61,8 @@ Urutannya mengikuti tahapan metode Iqra. Latihannya disusun sendiri dari kata da
 
 Teks Arab dan terjemahan dari data Kementerian Agama RI (paket npm `quran-kemenag`).
 Transliterasi Latin ditulis untuk aplikasi ini. Mohon diperiksa guru mengaji sebelum dipakai luas.
+
+## Sumber doa
+
+Teks doa dari hadis dicocokkan dengan Hisnul Muslim, kecuali doa sebelum dan setelah makan yang memakai bacaan yang umum diajarkan di Indonesia.
+Doa dari Al-Qur'an diambil dari teks Kementerian Agama RI. Sumber tiap doa tertulis di kartunya. Mohon diperiksa guru mengaji sebelum dipakai luas.

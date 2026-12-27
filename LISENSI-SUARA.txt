@@ -20,6 +20,9 @@ SUMBER DAN LISENSI REKAMAN DI suara.js
    dan tanpa teks sampul. Di sini disebarkan dengan GFDL 1.3 (teks lengkap di bawah).
    Dipotong per huruf oleh proyek Fahimtu (2026), lalu volumenya disamakan untuk aplikasi ini (2026).
 
+Rekaman doa dan murottal surah tidak disimpan di sini, melainkan diputar langsung dari
+sumbernya. Lihat bagian Suara di README.md.
+
 ----------------------------------------------------------------------
 
 

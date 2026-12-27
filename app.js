@@ -187,13 +187,17 @@ function bicara(teks, bahasa) {
   });
 }
 
-/* Memutar satu MP3. Hasil: 'ok', 'hilang' (tidak ada / gagal dimuat), 'diblokir', atau 'batal'. */
-function putarMp3(url, batasMuat = 12000) {
+/* Memutar satu MP3. Hasil: 'ok', 'hilang' (tidak ada / gagal dimuat), 'diblokir', atau 'batal'.
+   Isi mulai dan sampai (detik) untuk memutar sebagian saja. */
+function putarMp3(url, { batasMuat = 12000, mulai = 0, sampai = Infinity } = {}) {
   return new Promise((selesai) => {
     let batas;
+    let pemantau;
     const beres = (hasil) => {
       clearTimeout(batas);
-      pemutar.onended = pemutar.onerror = pemutar.onplaying = null;
+      clearInterval(pemantau);
+      pemutar.muted = false;
+      pemutar.onended = pemutar.onerror = pemutar.onplaying = pemutar.onloadedmetadata = null;
       if (batalkan === batal) batalkan = null;
       selesai(hasil);
     };
@@ -203,6 +207,16 @@ function putarMp3(url, batasMuat = 12000) {
     pemutar.onplaying = () => clearTimeout(batas);
     pemutar.onended = () => beres('ok');
     pemutar.onerror = () => beres('hilang');
+    if (mulai || sampai < Infinity) {
+      // Dibisukan sampai posisinya tiba, agar bagian sebelumnya tidak ikut terdengar
+      pemutar.muted = mulai > 0;
+      pemutar.onloadedmetadata = () => { if (mulai) pemutar.currentTime = mulai; };
+      pemantau = setInterval(() => {
+        if (pemutar.readyState < 2 || pemutar.seeking) return;
+        if (pemutar.currentTime >= mulai - 0.1) pemutar.muted = false;
+        if (pemutar.currentTime >= sampai) { pemutar.pause(); beres('ok'); }
+      }, 40);
+    }
     pemutar.src = url;
     pemutar.play().catch((e) => {
       if (e.name === 'NotAllowedError') beres('diblokir');
@@ -216,7 +230,7 @@ function putarMp3(url, batasMuat = 12000) {
 const mp3Hilang = new Set();
 async function mp3AtauCadangan(url, cadangan, g) {
   if (!mp3Hilang.has(url)) {
-    const hasil = await putarMp3(url, 4000);
+    const hasil = await putarMp3(url, { batasMuat: 4000 });
     if (!masihGiliran(g) || hasil === 'ok') return;
     if (hasil === 'hilang' && navigator.onLine) mp3Hilang.add(url);
   }
@@ -532,20 +546,77 @@ function halamanMasuk() {
 }
 
 function halamanBeranda() {
+  const kartu = (href, warnaKartu, gambar, nama) => el('a', { href, class: `balok menu ${warnaKartu}` },
+    gambar, el('span', { class: 'judul text-xl leading-tight sm:text-2xl' }, nama));
   layar.append(
     // Ruang di kanan sapaan ditempati matahari dari gambar latar
-    el('div', { class: 'sapaan mb-5' },
+    el('div', { class: 'sapaan mb-4' },
       el('div', { class: 'min-w-0' },
         el('p', { class: 'judul nama-anak text-3xl leading-tight sm:text-5xl' }, `Halo, ${anak}!`),
         el('p', { class: 'text-xl' }, 'Mau belajar apa?'),
         el('a', { href: '#/masuk', class: 'ganti-nama mt-2 inline-flex items-center' }, 'Ganti nama'))),
-    el('div', { class: 'grid grid-cols-2 gap-3 sm:gap-4' },
-      MODUL.filter((m) => !m.induk).map((m) => el('a', {
-        href: `#/${m.id}`,
-        class: `balok ${m.warna} flex flex-col items-center gap-2 p-3 text-center sm:flex-row sm:gap-4 sm:p-4 sm:text-left`,
-      }, ikonBalok(m), el('span', { class: 'judul text-xl leading-tight sm:text-2xl' }, m.nama)))),
-    tombolKuis('#/kuis'));
+    jamSekarang(),
+    el('div', { class: 'grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3' },
+      MODUL.filter((m) => !m.induk).map((m) => kartu(`#/${m.id}`, m.warna, ikonMenu(m), m.nama)),
+      kartu('#/kuis', 'ungu', gambarMenu('kuis'), 'Tebak Suara')));
 }
+
+/* Jam di beranda, mengikuti jam perangkat. Ketuk untuk mendengar pukul berapa. */
+const duaAngka = (n) => String(n).padStart(2, '0');
+function ucapanJam(kini) {
+  const jam = kini.getHours();
+  const menit = kini.getMinutes();
+  const waktu = jam < 4 || jam >= 18 ? 'malam' : jam < 11 ? 'pagi' : jam < 15 ? 'siang' : 'sore';
+  return `Sekarang pukul ${jam % 12 || 12} ${menit ? `lewat ${menit} menit ` : ''}${waktu}`;
+}
+function jamSekarang() {
+  const jarum = (kelas, y) => svg('line', { class: kelas, x1: 50, y1: 50, x2: 50, y2: y });
+  const [jarumJam, jarumMenit, jarumDetik] = [jarum('jarum-jam', 29), jarum('jarum-menit', 18), jarum('jarum-detik', 15)];
+  const angka = el('span', { class: 'judul angka-jam' });
+  const tanggal = el('span', { class: 'tanggal-jam' });
+  const kotak = el('button', {
+    class: 'balok polos jam',
+    onclick: async () => {
+      const g = mulaiSuara();
+      ulangAnimasi(kotak, 'pop');
+      kotak.classList.add('nyala');
+      await bicara(ucapanJam(new Date()), 'id-ID');
+      if (masihGiliran(g)) kotak.classList.remove('nyala');
+    },
+  },
+  svg('svg', { class: 'muka-jam', viewBox: '0 0 100 100', 'aria-hidden': 'true' },
+    svg('circle', { cx: 50, cy: 50, r: 45 }),
+    ...Array.from({ length: 12 }, (_, i) => svg('line', {
+      class: 'garis-jam', x1: 50, y1: 12, x2: 50, y2: i % 3 ? 14 : 19, transform: `rotate(${i * 30} 50 50)`,
+    })),
+    jarumJam, jarumMenit, jarumDetik, svg('circle', { class: 'poros-jam', cx: 50, cy: 50, r: 4 })),
+  el('span', { class: 'min-w-0 text-left' }, angka, tanggal),
+  ikon('suara'));
+
+  const perbarui = () => {
+    const kini = new Date();
+    const [j, m, d] = [kini.getHours(), kini.getMinutes(), kini.getSeconds()];
+    const putar = (garis, derajat) => garis.setAttribute('transform', `rotate(${derajat} 50 50)`);
+    putar(jarumJam, (j % 12) * 30 + m / 2);
+    putar(jarumMenit, m * 6);
+    putar(jarumDetik, d * 6);
+    const teks = `${duaAngka(j)}.${duaAngka(m)}`;
+    if (angka.textContent === teks) return;
+    angka.textContent = teks;
+    tanggal.textContent = kini.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    kotak.setAttribute('aria-label', `Pukul ${teks}, ${tanggal.textContent}. Ketuk untuk mendengar.`);
+  };
+  perbarui();
+  const detak = setInterval(() => (kotak.isConnected ? perbarui() : clearInterval(detak)), 1000);
+  return kotak;
+}
+
+const gambarMenu = (id) => {
+  const gambar = svg('svg', { class: 'gambar-menu', viewBox: '0 0 100 100', 'aria-hidden': 'true' });
+  gambar.innerHTML = IKON_MENU[id];
+  return gambar;
+};
+const ikonMenu = (m) => (IKON_MENU[m.id] ? gambarMenu(m.id) : ikonBalok(m));
 
 const ikonBalok = (x) => el('span', {
   class: `ikon-balok ${x.arab ? 'arab' : 'baca'} ${x.ikon.length > 4 ? 'panjang' : ''}`, 'aria-hidden': 'true',
@@ -607,6 +678,9 @@ function tombolTampil(label, nilai, ubah) {
 const tombolLatin = (gambarUlang) => tombolTampil('Latin', tampilLatin, (v) => {
   tampilLatin = v; simpan.tulis('latin', v); gambarUlang();
 });
+const tombolArti = (gambarUlang) => tombolTampil('Arti', tampilArti, (v) => {
+  tampilArti = v; simpan.tulis('arti', v); gambarUlang();
+});
 
 function kartuArab(isi, latin, i, bunyikan) {
   const kartu = el('button', {
@@ -665,18 +739,22 @@ function halamanHijaiyah(m, nomor, lv) {
 }
 
 /* ---------- Surah ---------- */
-/* Ayat Al-Qur'an sengaja tidak dibacakan mesin suara, agar tajwidnya tidak keliru */
-async function putarMurottal(surah, ayat, global, g) {
+/* Mencoba beberapa alamat berurutan sampai ada yang terputar */
+async function putarSalahSatu(alamat, nama, g, potongan) {
   let hasil;
-  for (const sumber of PENGATURAN.murottal) {
-    hasil = await putarMp3(sumber(surah, ayat, global));
+  for (const url of alamat) {
+    hasil = await putarMp3(url, potongan);
     if (!masihGiliran(g) || hasil !== 'hilang') break;
   }
   if (masihGiliran(g) && hasil !== 'ok') {
-    pesan('Murottal belum bisa diputar. Periksa sambungan internet, lalu coba lagi.');
+    pesan(`${nama} belum bisa diputar. Periksa sambungan internet, lalu coba lagi.`);
   }
   return hasil;
 }
+
+/* Ayat Al-Qur'an sengaja tidak dibacakan mesin suara, agar tajwidnya tidak keliru */
+const putarMurottal = (surah, ayat, global, g, potongan) =>
+  putarSalahSatu(PENGATURAN.murottal.map((sumber) => sumber(surah, ayat, global)), 'Murottal', g, potongan);
 
 function halamanDaftarSurah() {
   layar.append(el('div', { class: 'grid gap-4 sm:grid-cols-2' }, SURAH.map((s, i) => el('a', {
@@ -739,10 +817,65 @@ function halamanSurah(s) {
   layar.append(
     el('div', { class: 'mb-4 flex justify-end gap-2' },
       tombolLatin(tampilkan),
-      tombolTampil('Arti', tampilArti, (v) => { tampilArti = v; simpan.tulis('arti', v); tampilkan(); })),
+      tombolArti(tampilkan)),
     el('div', { class: 'flex flex-col gap-3' }, baris),
     tombolSemua);
   tandaiTombol(false);
+  tampilkan();
+}
+
+/* ---------- Doa sehari-hari ---------- */
+function halamanDaftarDoa() {
+  layar.append(el('div', { class: 'grid gap-4 sm:grid-cols-2' }, DOA.map((d, i) => el('a', {
+    href: `#/doa/${i + 1}`, class: `balok ${warna(i)} flex items-center gap-4 p-3`,
+  }, el('span', { class: 'emoji-doa', 'aria-hidden': 'true' }, d.emoji),
+  el('span', { class: 'judul text-2xl leading-tight' }, d.judul)))));
+}
+
+/* Seperti ayat, doa berbahasa Arab hanya dibunyikan dari rekaman manusia */
+async function bunyikanDoa(d, g) {
+  for (const a of d.audio) {
+    const potongan = { mulai: a.mulai, sampai: a.sampai };
+    const hasil = a.surah
+      ? await putarMurottal(a.surah, a.ayat, a.global, g, potongan)
+      : await putarSalahSatu(a.file ? [a.file] : PENGATURAN.rekamanDoa.map((sumber) => sumber(a.doa)), 'Rekaman doa', g, potongan);
+    if (hasil !== 'ok') return;
+  }
+}
+
+function halamanDoa(d, nomor) {
+  const latin = el('span', { class: 'latin mt-1 block text-left' }, d.latin);
+  const arti = el('span', { class: 'arti mt-2 block text-left' }, d.arti);
+  const tampilkan = () => { latin.hidden = !tampilLatin; arti.hidden = !tampilArti; };
+  const bunyikan = async (tombol, janji) => {
+    const g = mulaiSuara();
+    ulangAnimasi(tombol, 'pop');
+    kartu.classList.add('nyala');
+    await janji(g);
+    if (masihGiliran(g)) kartu.classList.remove('nyala');
+  };
+  const kartu = el('div', { class: 'balok polos ayat doa' },
+    el('span', { class: 'mb-1 flex items-center justify-between gap-3', dir: 'ltr' },
+      el('span', { class: 'emoji-doa', 'aria-hidden': 'true' }, d.emoji),
+      el('span', { class: 'text-base' }, d.sumber)),
+    el('span', { class: 'arab block', lang: 'ar' }, d.arab), latin, arti);
+
+  const dengarDoa = d.audio && el('button', {
+    class: 'balok hijau tombol-doa', onclick: () => bunyikan(dengarDoa, (g) => bunyikanDoa(d, g)),
+  }, ikon('putar', true), 'Dengar doa');
+  const dengarArti = el('button', {
+    class: 'balok biru tombol-doa', onclick: () => bunyikan(dengarArti, () => bicara(d.arti, 'id-ID')),
+  }, ikon('suara'), 'Dengar arti');
+  const pindah = (ke, teks, warnaTombol) => DOA[ke - 1] && el('a', {
+    href: `#/doa/${ke}`, class: `balok ${warnaTombol} tombol-doa`,
+  }, teks);
+
+  layar.append(
+    el('div', { class: 'mb-4 flex justify-end gap-2' }, tombolLatin(tampilkan), tombolArti(tampilkan)),
+    kartu,
+    d.audio ? '' : el('p', { class: 'catatan mt-3' }, 'Doa ini belum ada rekamannya. Yuk, baca bersama Ayah, Ibu, atau Guru.'),
+    el('div', { class: 'mt-4 flex gap-3' }, dengarDoa, dengarArti),
+    el('div', { class: 'mt-3 flex gap-3' }, pindah(nomor - 1, 'Sebelumnya', 'kuning'), pindah(nomor + 1, 'Berikutnya', 'kuning')));
   tampilkan();
 }
 
@@ -1305,7 +1438,7 @@ const JUMLAH_SOAL = 5;
 function halamanPilihKuis() {
   layar.append(el('div', { class: 'grid gap-4 sm:grid-cols-2' }, MODUL.filter((m) => m.level.some(adaKuis)).map((m) => el('a', {
     href: `#/kuis/${m.id}`, class: `balok ${m.warna} flex items-center gap-4 p-4`,
-  }, ikonBalok(m), el('span', { class: 'judul text-2xl leading-tight' }, m.nama)))));
+  }, ikonMenu(m), el('span', { class: 'judul text-2xl leading-tight' }, m.nama)))));
 }
 
 /* Level yang bisa dikuiskan. Iqra dikuiskan per halaman, kecuali halaman ayat. */
@@ -1457,6 +1590,7 @@ function tampilkanHalaman() {
   const lv = m?.level[nomor - 1];
   const halaman = lv?.jenis === 'iqra' && lv.halaman[Number(c) - 1];
   const surah = a === 'surah' && SURAH.find((s) => s.nomor === Number(b));
+  const doa = a === 'doa' && DOA[Number(b) - 1];
   const [kelompok, ke] = lv?.jenis === 'tulis' ? (c ?? '').split('-').map(Number) : [];
   const latihan = lv?.kelompok?.[kelompok - 1]?.item[ke - 1];
 
@@ -1479,6 +1613,13 @@ function tampilkanHalaman() {
   } else if (a === 'surah') {
     judul = m.nama;
     halamanDaftarSurah();
+  } else if (doa) {
+    judul = doa.judul;
+    kembali = '#/doa';
+    halamanDoa(doa, Number(b));
+  } else if (a === 'doa') {
+    judul = m.nama;
+    halamanDaftarDoa();
   } else if (latihan) {
     judul = lv.judul;
     kembali = `#/${m.id}/${nomor}`;

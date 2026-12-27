@@ -152,6 +152,25 @@ svg.isi { fill: currentColor; stroke-width: 1.5; }
 .ikon-balok.arab { font-size: 3.5rem; }
 .ikon-balok.panjang { font-size: 2.25rem; line-height: 1.8; }
 
+.menu { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; padding: .5rem .5rem .6rem; text-align: center; }
+.gambar-menu {
+  flex: none; width: 6rem; height: 6rem; stroke: #5b3426; stroke-width: 2.6; overflow: visible;
+  transition: transform .2s cubic-bezier(.3, 1.6, .5, 1);
+}
+a:hover > .gambar-menu, a:focus-visible > .gambar-menu { transform: scale(1.08) rotate(-3deg); }
+@media (min-width: 40rem) { .menu { flex-direction: row; justify-content: flex-start; gap: 1rem; padding: .75rem 1rem; text-align: left; } }
+
+.jam { display: flex; align-items: center; gap: .7rem; width: fit-content; max-width: 100%; padding: .4rem 1.1rem .4rem .5rem; margin: 0 0 1.25rem; }
+@media (min-aspect-ratio: 1/1) { .jam { margin-inline: auto; } }
+.angka-jam { display: block; font-size: 1.9rem; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.tanggal-jam { display: block; font-size: clamp(.9rem, 4vw, 1.125rem); line-height: 1.2; }
+.muka-jam { flex: none; width: 4rem; height: 4rem; stroke: var(--tinta); stroke-width: 6; }
+.muka-jam circle { fill: #fff; stroke: #f0a01c; stroke-width: 8; }
+.muka-jam .garis-jam { stroke-width: 3; }
+.muka-jam .jarum-menit { stroke-width: 5; }
+.muka-jam .jarum-detik { stroke: #e8443c; stroke-width: 2.5; }
+.muka-jam .poros-jam { fill: #e8443c; stroke: none; }
+
 /* ---------- Kartu belajar ---------- */
 .kartu { min-height: 9rem; padding: 1rem .5rem; }
 .huruf-besar { font-size: clamp(3rem, 13vw, 4.75rem); line-height: 1.15; }
@@ -210,6 +229,10 @@ svg.isi { fill: currentColor; stroke-width: 1.5; }
 .ayat .arti { font-family: 'Andika', sans-serif; font-weight: 400; font-size: 1rem; }
 .ayat.nyala { background: #fff0a8; }
 .nomor { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 999px; background: #a5e6b4; }
+.emoji-doa { display: grid; place-items: center; flex: none; width: 4.25rem; height: 4.25rem; border-radius: 1.25rem; background: var(--putih); font-size: 2.5rem; line-height: 1; }
+.doa .emoji-doa { background: #fff3c4; }
+.doa :is(.arab, .latin, .arti) { white-space: pre-line; }
+.tombol-doa { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 4rem; padding: .5rem; font-size: 1.25rem; }
 .pemutar { position: sticky; bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 5; }
 
 /* ---------- Latihan Menulis ---------- */
