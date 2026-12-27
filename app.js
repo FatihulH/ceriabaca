@@ -252,46 +252,63 @@ async function mp3AtauCadangan(url, cadangan, g) {
 }
 
 function bunyikanTeks(b, g) {
-  const ucap = () => bicara(b.ucap ?? b.teks, b.bahasa);
+  const ucap = () => (b.phonics ? bunyikanRekaman(`bunyi-${b.phonics}`, g, INGGRIS) : ucapkan(b.ucap ?? b.teks, b.bahasa, g));
   if (b.phonics && PENGATURAN.pakaiMp3Phonics) {
     return mp3AtauCadangan(`${PENGATURAN.folderPhonics}${b.phonics}.mp3`, ucap, g);
   }
   return ucap();
 }
 
-/* ---------- Rekaman hijaiyah dan kata Al-Qur'an ----------
-   Mesin suara sering keliru melafalkan huruf Arab, jadi bagian mengaji hanya
-   memakai rekaman manusia dari suara.js. File itu besar, maka dimuat belakangan. */
-let janjiRekaman;
-function muatRekaman() {
-  janjiRekaman ??= new Promise((selesai, gagal) => {
-    const skrip = el('script', { src: 'suara.js' });
-    skrip.onload = selesai;
-    skrip.onerror = () => { janjiRekaman = undefined; skrip.remove(); gagal(new Error('suara.js')); };
-    document.head.append(skrip);
-  });
-  return janjiRekaman;
-}
-const alamatRekaman = new Map();
-function ambilRekaman(nama) {
-  if (!alamatRekaman.has(nama)) {
-    const isi = Uint8Array.from(atob(window.REKAMAN[nama]), (c) => c.charCodeAt(0));
-    alamatRekaman.set(nama, URL.createObjectURL(new Blob([isi], { type: 'audio/mpeg' })));
-  }
-  return alamatRekaman.get(nama);
+/* Bunyi huruf, lalu kata contohnya bila ada */
+async function bunyikanDenganContoh(b, g) {
+  await bunyikanTeks(b, g);
+  if (b.contoh && masihGiliran(g)) await ucapkan(b.contoh, b.bahasa, g);
 }
 
-async function bunyikanRekaman(nama, g) {
-  if (!window.REKAMAN) {
+/* Kata dan kalimat Inggris memakai rekaman, supaya pelafalannya sama di semua perangkat.
+   Kata tambahan yang belum direkam, dan Bahasa Indonesia, memakai mesin suara. */
+async function ucapkan(teks, bahasa, g) {
+  if (bahasa === 'en-US') {
+    await muatRekaman(INGGRIS).catch(() => {});
+    if (!masihGiliran(g)) return;
+    if (window[INGGRIS.isi]?.[teks]) return bunyikanRekaman(teks, g, INGGRIS);
+  }
+  return bicara(teks, bahasa);
+}
+
+/* ---------- Rekaman ----------
+   Mesin suara sering keliru melafalkan huruf Arab dan bunyi huruf Inggris, jadi
+   keduanya memakai rekaman. File rekaman itu besar, maka dimuat belakangan. */
+const MENGAJI = { file: 'suara.js', isi: 'REKAMAN', alamat: new Map() };
+const INGGRIS = { file: 'suara-inggris.js', isi: 'REKAMAN_INGGRIS', alamat: new Map() };
+function muatRekaman(paket) {
+  paket.janji ??= new Promise((selesai, gagal) => {
+    const skrip = el('script', { src: paket.file });
+    skrip.onload = selesai;
+    skrip.onerror = () => { paket.janji = undefined; skrip.remove(); gagal(new Error(paket.file)); };
+    document.head.append(skrip);
+  });
+  return paket.janji;
+}
+function ambilRekaman(nama, { isi, alamat }) {
+  if (!alamat.has(nama)) {
+    const data = Uint8Array.from(atob(window[isi][nama]), (c) => c.charCodeAt(0));
+    alamat.set(nama, URL.createObjectURL(new Blob([data], { type: 'audio/mpeg' })));
+  }
+  return alamat.get(nama);
+}
+
+async function bunyikanRekaman(nama, g, paket = MENGAJI) {
+  if (!window[paket.isi]) {
     try {
-      await muatRekaman();
+      await muatRekaman(paket);
     } catch {
       pesan(tr('Rekaman suara belum termuat. Periksa sambungan internet, lalu coba lagi.'));
       return;
     }
     if (!masihGiliran(g)) return;
   }
-  await putarMp3(ambilRekaman(nama));
+  await putarMp3(ambilRekaman(nama, paket));
 }
 
 function bunyikanHijaiyah(h, tanda, g) {
@@ -442,10 +459,7 @@ function kartuBunyi(b, i) {
   const ketuk = async () => {
     const g = mulaiSuara();
     ulangAnimasi(kartu, 'pop');
-    await sambilMenyala(kartu, (async () => {
-      await bunyikanTeks(b, g);
-      if (b.contoh && masihGiliran(g)) await bicara(b.contoh, b.bahasa);
-    })());
+    await sambilMenyala(kartu, bunyikanDenganContoh(b, g));
   };
   const kartu = el('button', {
     class: `balok kartu ${warna(i)} flex flex-col items-center justify-center gap-1`, onclick: ketuk,
@@ -459,9 +473,9 @@ function kartuBunyi(b, i) {
 
 function kartuKalimat(b, i) {
   const bunyikan = (target, teks) => {
-    mulaiSuara();
+    const g = mulaiSuara();
     ulangAnimasi(target, 'pop');
-    sambilMenyala(target, bicara(teks, b.bahasa));
+    sambilMenyala(target, ucapkan(teks, b.bahasa, g));
   };
   const kartu = el('div', { class: `balok kartu ${warna(i)} flex flex-col items-center justify-between gap-2` },
     el('button', {
@@ -492,7 +506,7 @@ function kartuKata(k, i) {
       await sambilMenyala(potongan[n], bunyikanTeks({ ...p, bahasa: k.bahasa }, g));
       if (!masihGiliran(g)) return;
     }
-    await sambilMenyala(kartu, bicara(k.teks, k.bahasa));
+    await sambilMenyala(kartu, ucapkan(k.teks, k.bahasa, g));
   };
   const kartu = el('div', { class: `balok kata ${warna(i)} flex flex-col items-center gap-3 px-2 pb-4 pt-3` },
     el('button', { class: 'emoji w-full bg-transparent pt-2', 'aria-label': k.teks, onclick: eja }, k.emoji),
@@ -1504,8 +1518,7 @@ const bunyikanTulis = async (x, g) => {
   if (x.garis !== undefined) return bicara(tr(x.teks), suaraTampilan());
   if (x.rekaman) return bunyikanRekaman(`k-${x.rekaman}`, g);
   if (x.arab) return bunyikanHijaiyah(x.h, x.tanda, g);
-  await bunyikanTeks(x, g);
-  if (x.contoh && masihGiliran(g)) await bicara(x.contoh, x.bahasa);
+  await bunyikanDenganContoh(x, g);
 };
 
 function halamanDaftarTulis(m, nomor, lv) {
@@ -1988,7 +2001,8 @@ function kumpulanSoal(m, nomor) {
   const kelompok = lv.kelompok ? lv.kelompok.map((k) => k.item) : [lv.item];
   return kelompok.map((item) => item.map((b) => ({
     kunci: b.teks, mirip: b.mirip ?? b.teks, teks: b.teks, bahasa: b.bahasa, emoji: b.emoji,
-    bunyikan: (g) => bunyikanTeks(b, g),
+    // Bunyi p, t, atau s sendirian sulit dibedakan, jadi huruf Inggris disusul kata contohnya
+    bunyikan: (g) => (b.phonics ? bunyikanDenganContoh(b, g) : bunyikanTeks(b, g)),
   })));
 }
 
@@ -2130,7 +2144,8 @@ function tampilkanHalaman() {
   const [kelompok, ke] = lv?.jenis === 'tulis' ? (c ?? '').split('-').map(Number) : [];
   const latihan = lv?.kelompok?.[kelompok - 1]?.item[ke - 1];
 
-  if (m?.id === 'ngaji' || m?.id === 'iqra') muatRekaman().catch(() => {});
+  const paket = { ngaji: MENGAJI, iqra: MENGAJI, inggris: INGGRIS }[m?.id];
+  if (paket) muatRekaman(paket).catch(() => {});
 
   if (!anak || a === 'masuk') {
     halamanMasuk();

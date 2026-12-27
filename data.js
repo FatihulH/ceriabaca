@@ -10,7 +10,7 @@ const PENGATURAN = {
   pakaiRekamanSendiri: false,
   folderHijaiyah: 'audio/hijaiyah/', // relatif, agar jalan di username.github.io/nama-repo/
   folderPhonics: 'audio/phonics/',
-  // Ubah ke true setelah mengisi folder audio/phonics (s.mp3, a.mp3, t.mp3, ...)
+  // Ubah ke true untuk memakai rekaman bunyi huruf sendiri di audio/phonics/ (s.mp3, a.mp3, t.mp3, ...)
   pakaiMp3Phonics: false,
   // Rekaman doa Hisnul Muslim, satu file tiap doa, dicoba berurutan
   rekamanDoa: [
@@ -81,18 +81,11 @@ const INDO_TERTUTUP = [
 ];
 
 /* ---------- 2. Bahasa Inggris ----------
-   "ucap" adalah ejaan yang mendekati bunyi huruf (bukan nama huruf), karena
-   mesin suara browser tidak bisa membaca fonem langsung.
+   Bunyi huruf, kata, dan kalimat diputar dari suara-inggris.js. Kata baru yang
+   belum ada di sana dibacakan mesin suara perangkat.
    "mirip" mencegah dua bunyi yang sama muncul bersamaan di kuis. */
-const BUNYI = {
-  s: 'suh', a: 'aah', t: 'tuh', p: 'puh', i: 'ih', n: 'nuh',
-  c: 'kuh', k: 'kuh', e: 'eh', h: 'huh', r: 'ruh', m: 'muh', d: 'duh',
-  g: 'guh', o: 'ah', u: 'uh', l: 'luh', f: 'fuh', b: 'buh',
-  j: 'juh', z: 'zuh', w: 'wuh', v: 'vuh', y: 'yuh', x: 'ks', q: 'kwuh',
-  sh: 'shh', ch: 'chuh', th: 'thuh', ng: 'ung',
-};
 const bunyi = (h, contoh, emoji) => ({
-  teks: h, ucap: BUNYI[h], contoh, emoji, bahasa: 'en-US', phonics: h,
+  teks: h, contoh, emoji, bahasa: 'en-US', phonics: h,
   mirip: h === 'k' ? 'c' : h,
 });
 
@@ -118,7 +111,7 @@ const INGGRIS_BUNYI = [
 
 const cvc = (teks, emoji) => ({
   teks, emoji, bahasa: 'en-US',
-  potongan: [...teks].map((h) => ({ teks: h, ucap: BUNYI[h], phonics: h })),
+  potongan: [...teks].map((h) => ({ teks: h, phonics: h })),
 });
 const INGGRIS_CVC = [
   cvc('cat', '🐱'), cvc('dog', '🐶'), cvc('sun', '☀️'), cvc('pen', '🖊️'),

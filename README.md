@@ -20,6 +20,7 @@ HTML, Tailwind CSS (CDN), dan JavaScript biasa. Tidak perlu proses build.
 | `data.js` | Semua materi. Tambah kata, surah, atau doa di sini |
 | `tulis.js` | Bentuk huruf dan urutan goresan untuk Latihan Menulis |
 | `suara.js` | Rekaman hijaiyah dan kata Al-Qur'an |
+| `suara-inggris.js` | Bunyi huruf, kata, dan kalimat Inggris |
 | `quran/daftar.js` | Daftar 114 surah dan awal tiap juz untuk menu Hafalan |
 | `quran/juz-1.js` sampai `juz-30.js` | Teks Arab, Latin, dan arti tiap ayat. Dimuat hanya saat juznya dibuka |
 | `bahasa.js` | Terjemahan Inggris untuk tampilan, arti surah, dan doa |
@@ -35,11 +36,12 @@ Nama dan bintang hanya tersimpan di browser perangkat itu, tidak dikirim ke mana
 
 ## Suara
 
-- **Indonesia dan Inggris** memakai suara bawaan perangkat, kecepatan 0,8.
+- **Indonesia** memakai suara bawaan perangkat, kecepatan 0,8.
+- **Inggris** memakai `suara-inggris.js`: rekaman manusia untuk bunyi huruf, dan suara buatan komputer yang sudah diperiksa untuk kata dan kalimat. Kata baru yang belum ada di sana dibacakan suara bawaan perangkat.
 - **Hijaiyah dan Iqra** hanya memakai rekaman manusia, tidak pernah mesin suara.
 - **Surah dan Iqra 6** memakai murottal Mishary Alafasy dari everyayah.com, dengan cadangan cdn.islamic.network. Perlu internet.
 - **Doa Harian** memakai rekaman Hisnul Muslim dari repositori publik [sheikhhanif/Hisnul_Muslim_Database](https://github.com/sheikhhanif/Hisnul_Muslim_Database) dan murottal untuk doa dari Al-Qur'an. Perlu internet. Repositori itu tidak mencantumkan lisensi, jadi rekamannya hanya diputar dari sana dan tidak disalin ke sini. Tiga doa belum ada rekamannya: sebelum makan, setelah makan, dan masuk rumah. Rekaman doa keluar kamar mandi baru sampai "Ghufranaka" (kolom `rekamanSampai`).
-- **Bunyi huruf Inggris** (`s`, `a`, `t`) adalah pendekatan. Untuk bunyi yang tepat, isi `audio/phonics/s.mp3` dan seterusnya, lalu ubah `pakaiMp3Phonics` menjadi `true` di `data.js`.
+- Untuk memakai rekaman bunyi huruf Inggris sendiri, isi `audio/phonics/s.mp3` dan seterusnya, lalu ubah `pakaiMp3Phonics` menjadi `true` di `data.js`.
 
 ### Memakai rekaman guru sendiri
 
