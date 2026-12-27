@@ -69,6 +69,11 @@ Berisi 30 juz lengkap: 114 surah, 6.236 ayat. Batas juz mengikuti mushaf Kemente
 Tulisan Latin dicocokkan otomatis dengan harakat teks Arabnya, dan 292 kekeliruan dari sumbernya sudah dibetulkan. Tetap minta guru mengaji memeriksa sebelum dipakai mengajar.
 Kemajuannya disimpan per anak di browser perangkat itu.
 
+## Hitungan kunjungan
+
+Jumlah pengunjung dan menu yang dibuka tercatat di [dasbor GoatCounter](https://fhp17.goatcounter.com). Layanan ini tidak memakai cookie. Nama anak, kemajuan belajar, dan isi pencarian tidak dikirim.
+Kunjungan dari perangkat sendiri bisa dikecualikan dengan membuka aplikasi memakai akhiran `#toggle-goatcounter`. Untuk mematikan hitungan, hapus dua baris `goatcounter` di `index.html`.
+
 ## Bahasa
 
 Tulisan Indonesia di `app.js` dan `data.js` menjadi kunci di `KAMUS_EN` pada `bahasa.js`. Materi baru yang belum diterjemahkan tetap tampil dalam Bahasa Indonesia.

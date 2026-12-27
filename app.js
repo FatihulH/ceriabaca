@@ -2097,6 +2097,21 @@ $('#pilih-bahasa').addEventListener('click', (e) => {
   tampilkanHalaman();
 });
 
+/* Hitungan kunjungan (GoatCounter): hanya menu yang dibuka, misalnya /hafalan/36.
+   Nama anak, kemajuan belajar, dan isi pencarian tidak pernah dikirim. */
+let kunjunganTerakhir;
+function hitungKunjungan() {
+  if (!window.goatcounter?.count) return; // belum termuat, sedang offline, atau diblokir
+  const [a, b] = anak ? location.hash.replace(/^#\/?/, '').split('/') : ['masuk'];
+  const dikenal = ['kuis', 'masuk', ...MODUL.map((m) => m.id)].includes(a);
+  const path = `/${dikenal ? [a, /^[a-z0-9]+$/.test(b) && b].filter(Boolean).join('/') : ''}`;
+  if (path === kunjunganTerakhir) return;
+  const pertama = kunjunganTerakhir === undefined;
+  kunjunganTerakhir = path;
+  const judul = { '/': 'Beranda', '/masuk': 'Halaman nama' }[path] ?? $('#judul').textContent;
+  goatcounter.count({ path, title: judul, referrer: pertama ? document.referrer : '' });
+}
+
 function tampilkanHalaman() {
   mulaiSuara();
   const [a, b, c] = location.hash.replace(/^#\/?/, '').split('/');
@@ -2174,6 +2189,7 @@ function tampilkanHalaman() {
   $('#kembali').hidden = !a || !anak;
   document.title = judul ? `${judul} | Anak Pintar Baca Mengaji` : 'Anak Pintar Baca Mengaji';
   scrollTo({ top: 0, behavior: 'instant' });
+  hitungKunjungan();
 }
 
 muatKemajuan();
