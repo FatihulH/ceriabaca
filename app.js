@@ -259,9 +259,11 @@ function bunyikanTeks(b, g) {
   return ucap();
 }
 
-/* Bunyi huruf, lalu kata contohnya bila ada */
+/* Huruf Inggris disebut namanya (A = "ei"), kecuali sh, ch, th, dan ng yang tidak punya nama.
+   Bunyi pendeknya dipakai saat mengeja kata di First Words. Lalu kata contohnya bila ada. */
 async function bunyikanDenganContoh(b, g) {
-  await bunyikanTeks(b, g);
+  if (b.phonics?.length === 1) await bunyikanRekaman(`nama-${b.phonics}`, g, INGGRIS);
+  else await bunyikanTeks(b, g);
   if (b.contoh && masihGiliran(g)) await ucapkan(b.contoh, b.bahasa, g);
 }
 
@@ -2001,7 +2003,7 @@ function kumpulanSoal(m, nomor) {
   const kelompok = lv.kelompok ? lv.kelompok.map((k) => k.item) : [lv.item];
   return kelompok.map((item) => item.map((b) => ({
     kunci: b.teks, mirip: b.mirip ?? b.teks, teks: b.teks, bahasa: b.bahasa, emoji: b.emoji,
-    // Bunyi p, t, atau s sendirian sulit dibedakan, jadi huruf Inggris disusul kata contohnya
+    // Nama huruf seperti b, d, dan p mirip, jadi disusul kata contohnya
     bunyikan: (g) => (b.phonics ? bunyikanDenganContoh(b, g) : bunyikanTeks(b, g)),
   })));
 }

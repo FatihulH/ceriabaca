@@ -23,12 +23,12 @@ SUMBER DAN LISENSI REKAMAN DI suara.js
 SUMBER DAN LISENSI DI suara-inggris.js
 ======================================
 
-1. Bunyi huruf a sampai z: "Free phonics letter sounds", direkam oleh seorang orang tua. CC0 1.0.
+1. Bunyi huruf b sampai z: "Free phonics letter sounds", direkam oleh seorang orang tua. CC0 1.0.
    https://github.com/AeonReon/free-phonics-letter-sounds
 2. Bunyi sh, ch, th, ng: Buzzphonics. Lisensi MIT (teks lengkap di bawah).
    https://github.com/hellodeborahuk/buzzphonics
    Perubahan pada 1 dan 2: dipotong dan volumenya disamakan.
-3. Kata dan kalimat: suara buatan komputer, dibuat dengan model Kokoro-82M (Apache 2.0), suara af_heart.
+3. Nama huruf, bunyi a, kata, dan kalimat: suara buatan komputer, dibuat dengan model Kokoro-82M (Apache 2.0), suara af_heart.
    https://huggingface.co/hexgrad/Kokoro-82M
 
 MIT License

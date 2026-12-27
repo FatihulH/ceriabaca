@@ -81,7 +81,7 @@ const INDO_TERTUTUP = [
 ];
 
 /* ---------- 2. Bahasa Inggris ----------
-   Bunyi huruf, kata, dan kalimat diputar dari suara-inggris.js. Kata baru yang
+   Nama huruf, bunyi, kata, dan kalimat diputar dari suara-inggris.js. Kata baru yang
    belum ada di sana dibacakan mesin suara perangkat.
    "mirip" mencegah dua bunyi yang sama muncul bersamaan di kuis. */
 const bunyi = (h, contoh, emoji) => ({
@@ -1483,7 +1483,7 @@ const MODUL = [
   {
     id: 'inggris', nama: 'Baca Inggris', ikon: 'cat', warna: 'biru',
     level: [
-      { judul: 'Letter Sounds', ikon: 's', jenis: 'kelompok', kelompok: INGGRIS_BUNYI },
+      { judul: 'Letters', ikon: 's', jenis: 'kelompok', kelompok: INGGRIS_BUNYI },
       { judul: 'First Words', ikon: '🐱', jenis: 'kata', item: INGGRIS_CVC },
       { judul: 'Sight Words', ikon: 'the', jenis: 'kartu', item: INGGRIS_SIGHT },
       { judul: 'Latihan Menulis', ikon: '✏️', jenis: 'tulis', kelompok: TULIS_INGGRIS },
