@@ -129,6 +129,10 @@ a.balok:active, button.balok:active { transform: translateY(6px); box-shadow: 0 
 svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 svg.isi { fill: currentColor; stroke-width: 1.5; }
 
+#pilih-bahasa { display: flex; gap: .15rem; padding: .25rem; border-radius: 999px; background: var(--putih); box-shadow: 0 3px 0 #b9cde6; }
+#pilih-bahasa button { min-height: 2.5rem; padding: 0 .85rem; border-radius: 999px; }
+#pilih-bahasa button[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+
 /* ---------- Beranda ---------- */
 .sapaan { min-height: 9.5rem; padding-right: 42%; display: flex; align-items: center; }
 @media (min-aspect-ratio: 1/1) { .sapaan { min-height: 0; padding: 0 20%; justify-content: center; text-align: center; } }
@@ -152,6 +156,9 @@ svg.isi { fill: currentColor; stroke-width: 1.5; }
 .ikon-balok.arab { font-size: 3.5rem; }
 .ikon-balok.panjang { font-size: 2.25rem; line-height: 1.8; }
 
+.menu.menu-lebar { grid-column: 1 / -1; flex-direction: row; gap: 1rem; }
+@media (min-width: 40rem) { .menu.menu-lebar { justify-content: center; } }
+.menu-lebar .gambar-menu { width: 4.5rem; height: 4.5rem; }
 .tombol-kuis .gambar-menu { width: 3.5rem; height: 3.5rem; }
 .menu { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; padding: .5rem .5rem .6rem; text-align: center; }
 .gambar-menu {
@@ -221,6 +228,8 @@ a:hover > .gambar-menu, a:focus-visible > .gambar-menu { transform: scale(1.08) 
 .suku { border-radius: .75rem; padding: 0 .15rem; }
 .suku.dibaca { color: #b0123c; }
 .catatan { margin: 0; padding: .5rem 1rem; border-radius: 1rem; background: rgb(255 255 255 / .8); font-family: 'Andika', sans-serif; font-size: 1.1rem; }
+.catatan.mb-3 { margin-bottom: .75rem; }
+.catatan.mt-3 { margin-top: .75rem; }
 .nomor-putih { background: var(--putih); font-weight: 800; font-size: 1.25rem; }
 
 /* ---------- Surah ---------- */
@@ -237,6 +246,18 @@ a:hover > .gambar-menu, a:focus-visible > .gambar-menu { transform: scale(1.08) 
 .doa :is(.arab, .latin, .arti) { white-space: pre-line; }
 .tombol-doa { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 4rem; padding: .5rem; font-size: 1.25rem; }
 .pemutar { position: sticky; bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 5; }
+
+/* ---------- Hafalan ---------- */
+.batang-hafal { display: block; height: .6rem; margin-top: .3rem; border-radius: 999px; background: rgb(255 255 255 / .75); overflow: hidden; }
+.batang-hafal > span { display: block; height: 100%; border-radius: inherit; background: #2f9950; }
+.keping-ayat.hafal::before { content: '⭐'; font-size: .9rem; margin-right: .2rem; }
+.keping.flex-1 { min-width: 0; padding-inline: .25rem; font-size: clamp(1.1rem, 5vw, 1.35rem); }
+.kali { min-height: 4rem; }
+.kata-hafal { border-radius: .6rem; transition: background-color .2s; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.kata-hafal.tertutup:not(.intip) { color: transparent; background: #bcdcf5; cursor: pointer; }
+.kata-hafal.intip { background: #fff0a8; }
+.uji { display: flex; align-items: center; gap: .75rem; }
+.uji.tertutup .arab { color: transparent; background: #d5e9f8; border-radius: .9rem; user-select: none; -webkit-user-select: none; }
 
 /* ---------- Latihan Menulis ---------- */
 .kotak-tulis { position: relative; min-height: 5rem; padding: .25rem; }

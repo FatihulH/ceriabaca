@@ -1507,11 +1507,12 @@ const MODUL = [
     ],
   },
   { id: 'surah', nama: 'Surah Pendek', ikon: '📗', warna: 'pink', level: [] },
+  { id: 'hafalan', nama: "Hafalan Al-Qur'an", ikon: '📖', warna: 'biru', level: [] },
   { id: 'doa', nama: 'Doa Harian', ikon: '🤲', warna: 'kuning', level: [] },
   {
     // Tidak tampil di halaman depan, dibuka lewat Ayo Mengaji
     induk: 'ngaji',
-    id: 'iqra', nama: 'Iqra 1 sampai 6', ikon: 'اِقْرَأْ', arab: true, warna: 'pink',
+    id: 'iqra', nama: 'Iqra', ikon: 'اِقْرَأْ', arab: true, warna: 'pink',
     level: ['١', '٢', '٣', '٤', '٥', '٦'].map((ikon, i) => ({
       judul: ['Huruf berfathah', 'Huruf sambung', 'Kasrah dan dammah', 'Tanwin dan sukun', 'Tasydid dan alif lam', 'Tajwid dalam ayat'][i],
       label: `Iqra ${i + 1}`, ikon, arab: true, jenis: 'iqra', halaman: JILID[i],

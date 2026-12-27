@@ -96,6 +96,14 @@ const segmen = (x, y, isi, teks) => `<circle cx="${x}" cy="${y}" r="21" fill="${
 const balon = (x, y, isi, huruf) => `<path stroke-width="1.800" d="M${x} ${y + 16}Q${(x + 50) / 2} ${y + 34} 50 90"/><path fill="${isi}" d="M${x} ${y - 16}q14 0 14 15 0 11-14 17-14-6-14-17 0-15 14-15z"/><path stroke="#fff" stroke-width="2.400" opacity=".8" d="M${x - 8} ${y - 4}q1-5 5-6"/>${hurufLatin(x + 1, y + 7, 20, huruf)}`;
 
 Object.assign(IKON_MENU, {
+  // Mushaf tertutup dengan medali bintang
+  hafalan: `
+    <path fill="#2f8f68" d="M16 16q0-8 8-8h50q6 0 6 6v72H24q-8 0-8-8z"/><path fill="#fffaf0" d="M24 76h56v14H24q-8 0-8-7t8-7z"/><path stroke-width="2" d="M26 83h52"/>
+    <path fill="#4fb98a" d="M28 8h46q6 0 6 6v62H24q-5 0-8 3V20Q16 8 28 8z"/><rect x="25" y="16" width="47" height="52" rx="5" stroke="#ffe37a" stroke-width="2.600"/>
+    <path fill="#ffd95e" stroke-width="2" d="M48.500 20l4 4.500 6-.500-.500 6 4.500 4-4.500 4 .500 6-6-.500-4 4.500-4-4.500-6 .500.500-6-4.500-4 4.500-4-.500-6 6 .500z"/>${wajah(48.5, 56)}
+    <path fill="#ff8f80" d="M70 74l-6 22 9-4 6 7 5-22z"/><path fill="#ff8f80" d="M84 74l8 20-9-2-5 7-5-22z"/><circle cx="78" cy="68" r="16" fill="#ffd95e"/><circle cx="78" cy="68" r="11" fill="#fff3b8" stroke-width="1.800"/>${hati(78, 68, .55, '#ff7f8f')}
+    ${bintangKecil(91, 22, 7)}${bintangKecil(8, 40, 4, '#fff')}`,
+
   // Medali nomor surah, angkanya diisi app.js
   'nomor-surah': `
     <rect x="17" y="17" width="66" height="66" rx="9" fill="#ffd95e"/><rect x="17" y="17" width="66" height="66" rx="9" fill="#ffd95e" transform="rotate(45 50 50)"/>

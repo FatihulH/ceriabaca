@@ -1,6 +1,7 @@
 # Anak Pintar Baca Mengaji
 
-Aplikasi web untuk belajar membaca Bahasa Indonesia, Bahasa Inggris, mengaji, surah pendek, dan doa sehari-hari.
+Aplikasi web untuk belajar membaca Bahasa Indonesia, Bahasa Inggris, mengaji, surah pendek, hafalan, dan doa sehari-hari.
+Tampilannya bisa dipilih dalam Bahasa Indonesia atau English lewat tombol di kiri atas halaman depan.
 HTML, Tailwind CSS (CDN), dan JavaScript biasa. Tidak perlu proses build.
 
 ## Pasang di GitHub Pages
@@ -19,6 +20,7 @@ HTML, Tailwind CSS (CDN), dan JavaScript biasa. Tidak perlu proses build.
 | `data.js` | Semua materi. Tambah kata, surah, atau doa di sini |
 | `tulis.js` | Bentuk huruf dan urutan goresan untuk Latihan Menulis |
 | `suara.js` | Rekaman hijaiyah dan kata Al-Qur'an |
+| `bahasa.js` | Terjemahan Inggris untuk tampilan, arti surah, dan doa |
 | `gambar.js` | Gambar ikon halaman depan, tiap menu, dan doa |
 | `latar*.webp` | Gambar latar: layar lebar, langit dan masjid untuk layar tegak, serta benda langit yang bergerak |
 | `favicon.png`, `ikon-*.png`, `manifest.webmanifest` | Ikon tab browser dan ikon di layar utama HP |
@@ -53,11 +55,24 @@ Ada di Baca Indonesia, Baca Inggris, dan Ayo Mengaji. Daftar latihannya ada di `
 Bentuk huruf berasal dari font Andika dan Scheherazade New (SIL Open Font License).
 Urutan goresan mengikuti cara yang umum diajarkan. Bila sekolah atau guru mengajarkan urutan lain, ubah kolom `g` di `tulis.js`.
 
-## Iqra 1 sampai 6
+## Iqra
 
 Urutannya mengikuti tahapan metode Iqra. Latihannya disusun sendiri dari kata dan ayat Al-Qur'an, bukan salinan bukunya.
 
+## Hafalan Al-Qur'an
+
+Memakai surah yang sama dengan Surah Pendek. Anak mendengar ayat berulang, menutup tulisannya, menandai yang sudah hafal, lalu menguji satu surah penuh.
+Kemajuannya disimpan per anak di browser perangkat itu.
+
+## Bahasa
+
+Tulisan Indonesia di `app.js` dan `data.js` menjadi kunci di `KAMUS_EN` pada `bahasa.js`. Materi baru yang belum diterjemahkan tetap tampil dalam Bahasa Indonesia.
+Tulisan Latin untuk bacaan Arab mengikuti ejaan Indonesia di kedua bahasa.
+
 ## Sumber teks Al-Qur'an
+
+Terjemahan Inggris surah: Saheeh International (Umm Muhammad) dari tanzil.net, lewat paket npm `quran-json` (Risan Bagja Pradana, CC BY-SA 4.0). Tanda baca di akhir sebagian ayat dilengkapi untuk aplikasi ini.
+Terjemahan Inggris doa ditulis untuk aplikasi ini.
 
 Teks Arab dan terjemahan dari data Kementerian Agama RI (paket npm `quran-kemenag`).
 Transliterasi Latin ditulis untuk aplikasi ini. Mohon diperiksa guru mengaji sebelum dipakai luas.
