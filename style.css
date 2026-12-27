@@ -248,6 +248,14 @@ a:hover > .gambar-menu, a:focus-visible > .gambar-menu { transform: scale(1.08) 
 .pemutar { position: sticky; bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 5; }
 
 /* ---------- Hafalan ---------- */
+.kotak-cari { position: relative; }
+.kotak-cari > svg { position: absolute; left: 1.1rem; top: 50%; translate: 0 -50%; pointer-events: none; }
+.isian-cari { min-height: 4rem; padding: .25rem 3.5rem; text-align: start; font-size: 1.2rem; }
+.isian-cari:placeholder-shown { padding-inline-end: .75rem; }
+.isian-cari::-webkit-search-cancel-button { display: none; }
+.hapus-cari { position: absolute; right: .5rem; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 999px; }
+.petunjuk-cari { margin: .35rem 0 .75rem; padding-inline: 1.1rem; font-family: 'Andika', sans-serif; font-size: 1rem; }
+.hasil-ayat .arab { font-size: clamp(1.7rem, 6.5vw, 2.4rem); }
 .batang-hafal { display: block; height: .6rem; margin-top: .3rem; border-radius: 999px; background: rgb(255 255 255 / .75); overflow: hidden; }
 .batang-hafal > span { display: block; height: 100%; border-radius: inherit; background: #2f9950; }
 .keping-ayat.hafal::before { content: '⭐'; font-size: .9rem; margin-right: .2rem; }

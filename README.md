@@ -62,6 +62,7 @@ Urutannya mengikuti tahapan metode Iqra. Latihannya disusun sendiri dari kata da
 
 ## Hafalan Al-Qur'an
 
+Pencariannya mengenali nama atau nomor surah, `112:3`, `ayat 5`, `juz 30`, dan kata dalam ayat (Latin, Arab, atau artinya).
 Berisi Al-Fatihah dan satu Juz 30 penuh, An-Naba' sampai An-Nas. Anak mendengar ayat berulang, menutup tulisannya, menandai yang sudah hafal, lalu menguji satu surah penuh.
 Kemajuannya disimpan per anak di browser perangkat itu.
 
