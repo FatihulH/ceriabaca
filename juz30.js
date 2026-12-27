@@ -1275,7 +1275,7 @@ const SURAH_JUZ30 = [
         arti: "(yaitu) kebun-kebun dan buah anggur," },
       { arab: "وَّكَوَاعِبَ اَتْرَابًاۙ",
         latin: "Wa kawā‘iba atrābā",
-        arti: "dan gadis-gadis yang sebaya," },
+        arti: "dan gadis-gadis montok yang sebaya," },
       { arab: "وَّكَأْسًا دِهَاقًاۗ",
         latin: "Wa ka'san dihāqā",
         arti: "dan gelas-gelas yang penuh (berisi minuman)." },

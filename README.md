@@ -74,7 +74,6 @@ Tulisan Latin untuk bacaan Arab mengikuti ejaan Indonesia di kedua bahasa.
 ## Sumber teks Al-Qur'an
 
 Terjemahan Inggris surah: Saheeh International (Umm Muhammad) dari tanzil.net, lewat paket npm `quran-json` (Risan Bagja Pradana, CC BY-SA 4.0). Tanda baca di akhir sebagian ayat dilengkapi untuk aplikasi ini.
-Pada An-Naba' ayat 33, satu kata sifat dalam terjemahan Indonesia dan Inggris dihilangkan karena aplikasi ini untuk anak. Teks Arabnya tetap utuh.
 Terjemahan Inggris doa ditulis untuk aplikasi ini.
 
 Teks Arab dan terjemahan dari data Kementerian Agama RI (paket npm `quran-kemenag`).

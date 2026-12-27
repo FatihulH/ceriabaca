@@ -832,7 +832,7 @@ const SURAH_EN = {
     "So taste [the penalty], and never will We increase you except in torment",
     "Indeed, for the righteous is attainment",
     "Gardens and grapevines",
-    "And [companions] of equal age",
+    "And full-breasted [companions] of equal age",
     "And a full cup",
     "No ill speech will they hear therein or any falsehood",
     "[As] reward from your Lord, [a generous] gift [made due by] account",
