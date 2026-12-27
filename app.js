@@ -1583,7 +1583,7 @@ function tampilkanHalaman() {
   const cariModul = (id) => MODUL.find((m) => m.id === id);
   layar.replaceChildren();
 
-  let judul = 'Anak Pintar';
+  let judul = ''; // kosong di beranda dan halaman nama
   let kembali = '#/';
   const m = cariModul(a === 'kuis' ? b : a);
   const nomor = Number(a === 'kuis' ? c : b);
@@ -1642,7 +1642,7 @@ function tampilkanHalaman() {
   $('#kembali').href = kembali;
   document.body.classList.toggle('beranda', !a || !anak);
   $('#kembali').hidden = !a || !anak;
-  document.title = a ? `${judul} | Anak Pintar Baca Mengaji` : 'Anak Pintar Baca Mengaji';
+  document.title = judul ? `${judul} | Anak Pintar Baca Mengaji` : 'Anak Pintar Baca Mengaji';
   scrollTo({ top: 0, behavior: 'instant' });
 }
 
