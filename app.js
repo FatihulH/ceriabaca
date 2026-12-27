@@ -860,8 +860,10 @@ function tandaiHafal(s, daftarAyat, hafal = true) {
   nada([523, 659, 784]);
 }
 
+const SURAH_HAFALAN = [...SURAH, ...SURAH_JUZ30]; // Al-Fatihah dan seluruh Juz 30
+
 function halamanDaftarHafalan() {
-  layar.append(el('div', { class: 'grid gap-4 sm:grid-cols-2' }, SURAH.map((s, i) => {
+  layar.append(el('div', { class: 'grid gap-4 sm:grid-cols-2' }, SURAH_HAFALAN.map((s, i) => {
     const jumlah = ayatHafal(s);
     return el('a', { href: `#/hafalan/${s.nomor}`, class: `balok ${warna(i)} menu-surah flex items-center gap-3 p-4` },
       gambarMenu('nomor-surah', s.nomor),
@@ -1861,7 +1863,7 @@ function tampilkanHalaman() {
     judul = tr(m.nama);
     halamanDaftarSurah();
   } else if (a === 'hafalan') {
-    const dipilih = SURAH.find((x) => x.nomor === Number(b));
+    const dipilih = SURAH_HAFALAN.find((x) => x.nomor === Number(b));
     judul = dipilih?.nama ?? tr(m.nama);
     if (dipilih) { kembali = '#/hafalan'; halamanHafalan(dipilih); } else halamanDaftarHafalan();
   } else if (doa) {

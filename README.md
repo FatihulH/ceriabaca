@@ -20,6 +20,7 @@ HTML, Tailwind CSS (CDN), dan JavaScript biasa. Tidak perlu proses build.
 | `data.js` | Semua materi. Tambah kata, surah, atau doa di sini |
 | `tulis.js` | Bentuk huruf dan urutan goresan untuk Latihan Menulis |
 | `suara.js` | Rekaman hijaiyah dan kata Al-Qur'an |
+| `juz30.js` | Surah 78 sampai 92, dipakai di menu Hafalan |
 | `bahasa.js` | Terjemahan Inggris untuk tampilan, arti surah, dan doa |
 | `gambar.js` | Gambar ikon halaman depan, tiap menu, dan doa |
 | `latar*.webp` | Gambar latar: layar lebar, langit dan masjid untuk layar tegak, serta benda langit yang bergerak |
@@ -61,7 +62,7 @@ Urutannya mengikuti tahapan metode Iqra. Latihannya disusun sendiri dari kata da
 
 ## Hafalan Al-Qur'an
 
-Memakai surah yang sama dengan Surah Pendek. Anak mendengar ayat berulang, menutup tulisannya, menandai yang sudah hafal, lalu menguji satu surah penuh.
+Berisi Al-Fatihah dan satu Juz 30 penuh, An-Naba' sampai An-Nas. Anak mendengar ayat berulang, menutup tulisannya, menandai yang sudah hafal, lalu menguji satu surah penuh.
 Kemajuannya disimpan per anak di browser perangkat itu.
 
 ## Bahasa
@@ -72,6 +73,7 @@ Tulisan Latin untuk bacaan Arab mengikuti ejaan Indonesia di kedua bahasa.
 ## Sumber teks Al-Qur'an
 
 Terjemahan Inggris surah: Saheeh International (Umm Muhammad) dari tanzil.net, lewat paket npm `quran-json` (Risan Bagja Pradana, CC BY-SA 4.0). Tanda baca di akhir sebagian ayat dilengkapi untuk aplikasi ini.
+Pada An-Naba' ayat 33, satu kata sifat dalam terjemahan Indonesia dan Inggris dihilangkan karena aplikasi ini untuk anak. Teks Arabnya tetap utuh.
 Terjemahan Inggris doa ditulis untuk aplikasi ini.
 
 Teks Arab dan terjemahan dari data Kementerian Agama RI (paket npm `quran-kemenag`).
