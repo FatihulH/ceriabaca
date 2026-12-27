@@ -152,6 +152,7 @@ svg.isi { fill: currentColor; stroke-width: 1.5; }
 .ikon-balok.arab { font-size: 3.5rem; }
 .ikon-balok.panjang { font-size: 2.25rem; line-height: 1.8; }
 
+.tombol-kuis .gambar-menu { width: 3.5rem; height: 3.5rem; }
 .menu { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; padding: .5rem .5rem .6rem; text-align: center; }
 .gambar-menu {
   flex: none; width: 6rem; height: 6rem; stroke: #5b3426; stroke-width: 2.6; overflow: visible;
@@ -229,8 +230,10 @@ a:hover > .gambar-menu, a:focus-visible > .gambar-menu { transform: scale(1.08) 
 .ayat .arti { font-family: 'Andika', sans-serif; font-weight: 400; font-size: 1rem; }
 .ayat.nyala { background: #fff0a8; }
 .nomor { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 999px; background: #a5e6b4; }
-.emoji-doa { display: grid; place-items: center; flex: none; width: 4.25rem; height: 4.25rem; border-radius: 1.25rem; background: var(--putih); font-size: 2.5rem; line-height: 1; }
-.doa .emoji-doa { background: #fff3c4; }
+.menu-surah > .arab { flex: none; font-size: clamp(1.5rem, 7.5vw, 2.25rem); }
+.menu-surah .gambar-menu { width: 4.5rem; height: 4.5rem; }
+@media (max-width: 26rem) { .menu-surah { gap: .6rem; padding: .8rem; } .menu-surah .gambar-menu { width: 3.75rem; height: 3.75rem; } .menu-surah .judul { font-size: 1.3rem; } }
+.menu-doa .gambar-menu, .doa .gambar-menu { width: 5rem; height: 5rem; }
 .doa :is(.arab, .latin, .arti) { white-space: pre-line; }
 .tombol-doa { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 4rem; padding: .5rem; font-size: 1.25rem; }
 .pemutar { position: sticky; bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 5; }

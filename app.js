@@ -611,31 +611,33 @@ function jamSekarang() {
   return kotak;
 }
 
-const gambarMenu = (id) => {
+const gambarMenu = (id, teks) => {
   const gambar = svg('svg', { class: 'gambar-menu', viewBox: '0 0 100 100', 'aria-hidden': 'true' });
   gambar.innerHTML = IKON_MENU[id];
+  if (teks) $('text', gambar).textContent = teks;
   return gambar;
 };
-const ikonMenu = (m) => (IKON_MENU[m.id] ? gambarMenu(m.id) : ikonBalok(m));
+/* Materi baru yang belum punya gambar memakai kolom ikon di data.js */
+const ikonMenu = (x, id = x.id) => (IKON_MENU[id] ? gambarMenu(id) : ikonBalok(x));
 
 const ikonBalok = (x) => el('span', {
   class: `ikon-balok ${x.arab ? 'arab' : 'baca'} ${x.ikon.length > 4 ? 'panjang' : ''}`, 'aria-hidden': 'true',
 }, x.ikon);
 
 const tombolKuis = (href) => el('a', {
-  href, class: 'balok ungu mx-auto mt-6 flex items-center justify-center gap-3 px-8 py-4 text-2xl',
-}, ikon('suara'), 'Tebak Suara');
+  href, class: 'balok ungu tombol-kuis mx-auto mt-6 flex items-center justify-center gap-3 px-8 py-2 text-2xl',
+}, gambarMenu('kuis'), 'Tebak Suara');
 
 function halamanModul(m) {
-  const kartu = (href, x, i, label, judul) => el('a', { href, class: `balok ${warna(i)} flex items-center gap-4 p-4` },
-    ikonBalok(x), el('span', {},
+  const kartu = (href, x, gambar, i, label, judul) => el('a', { href, class: `balok ${warna(i)} flex items-center gap-4 p-4` },
+    ikonMenu(x, gambar), el('span', {},
       label && el('span', { class: 'block text-base' }, label),
       el('span', { class: 'judul block text-2xl leading-tight' }, judul)));
   const anakModul = MODUL.filter((x) => x.induk === m.id);
   layar.append(
     el('div', { class: 'grid gap-4 sm:grid-cols-2' },
-      m.level.map((lv, i) => kartu(`#/${m.id}/${i + 1}`, lv, i, lv.label ?? (lv.jenis !== 'tulis' && `Level ${i + 1}`), lv.judul)),
-      anakModul.map((x, i) => kartu(`#/${x.id}`, x, m.level.length + i, '', x.nama))),
+      m.level.map((lv, i) => kartu(`#/${m.id}/${i + 1}`, lv, `${m.id}/${i + 1}`, i, lv.label ?? (lv.jenis !== 'tulis' && `Level ${i + 1}`), lv.judul)),
+      anakModul.map((x, i) => kartu(`#/${x.id}`, x, x.id, m.level.length + i, '', x.nama))),
     tombolKuis(`#/kuis/${m.id}`));
 }
 
@@ -758,11 +760,11 @@ const putarMurottal = (surah, ayat, global, g, potongan) =>
 
 function halamanDaftarSurah() {
   layar.append(el('div', { class: 'grid gap-4 sm:grid-cols-2' }, SURAH.map((s, i) => el('a', {
-    href: `#/surah/${s.nomor}`, class: `balok ${warna(i)} flex items-center justify-between gap-3 p-5`,
-  }, el('span', {},
+    href: `#/surah/${s.nomor}`, class: `balok ${warna(i)} menu-surah flex items-center gap-3 p-4`,
+  }, gambarMenu('nomor-surah', s.nomor), el('span', { class: 'min-w-0 flex-1' },
     el('span', { class: 'judul block text-2xl leading-tight' }, s.nama),
     el('span', { class: 'block text-base' }, `${s.arti}, ${s.ayat.length} ayat`)),
-  el('span', { class: 'arab text-4xl leading-relaxed', lang: 'ar' }, s.arab)))));
+  el('span', { class: 'arab leading-relaxed', lang: 'ar' }, s.arab)))));
 }
 
 function halamanSurah(s) {
@@ -827,8 +829,8 @@ function halamanSurah(s) {
 /* ---------- Doa sehari-hari ---------- */
 function halamanDaftarDoa() {
   layar.append(el('div', { class: 'grid gap-4 sm:grid-cols-2' }, DOA.map((d, i) => el('a', {
-    href: `#/doa/${i + 1}`, class: `balok ${warna(i)} flex items-center gap-4 p-3`,
-  }, el('span', { class: 'emoji-doa', 'aria-hidden': 'true' }, d.emoji),
+    href: `#/doa/${i + 1}`, class: `balok ${warna(i)} menu-doa flex items-center gap-4 p-3`,
+  }, gambarMenu(`doa/${d.gambar}`),
   el('span', { class: 'judul text-2xl leading-tight' }, d.judul)))));
 }
 
@@ -856,7 +858,7 @@ function halamanDoa(d, nomor) {
   };
   const kartu = el('div', { class: 'balok polos ayat doa' },
     el('span', { class: 'mb-1 flex items-center justify-between gap-3', dir: 'ltr' },
-      el('span', { class: 'emoji-doa', 'aria-hidden': 'true' }, d.emoji),
+      gambarMenu(`doa/${d.gambar}`),
       el('span', { class: 'text-base' }, d.sumber)),
     el('span', { class: 'arab block', lang: 'ar' }, d.arab), latin, arti);
 

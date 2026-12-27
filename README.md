@@ -19,7 +19,7 @@ HTML, Tailwind CSS (CDN), dan JavaScript biasa. Tidak perlu proses build.
 | `data.js` | Semua materi. Tambah kata, surah, atau doa di sini |
 | `tulis.js` | Bentuk huruf dan urutan goresan untuk Latihan Menulis |
 | `suara.js` | Rekaman hijaiyah dan kata Al-Qur'an |
-| `gambar.js` | Gambar ikon menu di halaman depan |
+| `gambar.js` | Gambar ikon halaman depan, tiap menu, dan doa |
 | `latar*.webp` | Gambar latar: layar lebar, langit dan masjid untuk layar tegak, serta benda langit yang bergerak |
 | `favicon.png`, `ikon-*.png`, `manifest.webmanifest` | Ikon tab browser dan ikon di layar utama HP |
 | `LISENSI-SUARA.txt` | Sumber dan lisensi rekaman |
