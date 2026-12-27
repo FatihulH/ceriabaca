@@ -30,6 +30,7 @@ const KAMUS_EN = {
   "Putar semua": "Play all",
   "Putar": "Play",
   "Doa ini belum ada rekamannya. Yuk, baca bersama Ayah, Ibu, atau Guru.": "This dua has no recording yet. Read it together with your parents or teacher.",
+  "Rekamannya baru sampai \"{teks}\". Lanjutannya dibaca bersama Ayah, Ibu, atau Guru, ya.": "The recording only covers \"{teks}\". Read the rest together with your parents or teacher.",
   "Dengar doa": "Hear the dua",
   "Dengar arti": "Hear meaning",
   "Sebelumnya": "Previous",
@@ -416,7 +417,7 @@ const SURAH_EN = {
 const DOA_EN = {
   "bangun": { judul: "Waking up", arti: "Praise be to Allah, who gave us life after causing us to die, and to Him is the resurrection." },
   "kamar-mandi": { judul: "Entering the bathroom", arti: "In the name of Allah. O Allah, I seek refuge with You from male and female devils." },
-  "sabun": { judul: "Leaving the bathroom", arti: "I ask for Your forgiveness." },
+  "sabun": { judul: "Leaving the bathroom", arti: "I ask for Your forgiveness. All praise is for Allah, who has removed what is harmful from me and given me good health." },
   "wudu": { judul: "After wudu", arti: "I bear witness that there is no god but Allah alone, without any partner, and I bear witness that Muhammad is His servant and messenger." },
   "baju": { judul: "Getting dressed", arti: "Praise be to Allah, who clothed me with this and provided it for me, without any strength or power of my own." },
   "makan": { judul: "Before eating", arti: "O Allah, bless what You have provided for us, and protect us from the punishment of the Fire." },

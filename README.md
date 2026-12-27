@@ -38,7 +38,7 @@ Nama dan bintang hanya tersimpan di browser perangkat itu, tidak dikirim ke mana
 - **Indonesia dan Inggris** memakai suara bawaan perangkat, kecepatan 0,8.
 - **Hijaiyah dan Iqra** hanya memakai rekaman manusia, tidak pernah mesin suara.
 - **Surah dan Iqra 6** memakai murottal Mishary Alafasy dari everyayah.com, dengan cadangan cdn.islamic.network. Perlu internet.
-- **Doa Harian** memakai rekaman Hisnul Muslim dari repositori publik [sheikhhanif/Hisnul_Muslim_Database](https://github.com/sheikhhanif/Hisnul_Muslim_Database) dan murottal untuk doa dari Al-Qur'an. Perlu internet. Repositori itu tidak mencantumkan lisensi, jadi rekamannya hanya diputar dari sana dan tidak disalin ke sini. Tiga doa belum ada rekamannya: sebelum makan, setelah makan, dan masuk rumah.
+- **Doa Harian** memakai rekaman Hisnul Muslim dari repositori publik [sheikhhanif/Hisnul_Muslim_Database](https://github.com/sheikhhanif/Hisnul_Muslim_Database) dan murottal untuk doa dari Al-Qur'an. Perlu internet. Repositori itu tidak mencantumkan lisensi, jadi rekamannya hanya diputar dari sana dan tidak disalin ke sini. Tiga doa belum ada rekamannya: sebelum makan, setelah makan, dan masuk rumah. Rekaman doa keluar kamar mandi baru sampai "Ghufranaka" (kolom `rekamanSampai`).
 - **Bunyi huruf Inggris** (`s`, `a`, `t`) adalah pendekatan. Untuk bunyi yang tepat, isi `audio/phonics/s.mp3` dan seterusnya, lalu ubah `pakaiMp3Phonics` menjadi `true` di `data.js`.
 
 ### Memakai rekaman guru sendiri

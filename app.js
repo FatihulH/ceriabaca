@@ -1381,6 +1381,7 @@ function halamanDoa(d, nomor) {
     el('div', { class: 'mb-4 flex justify-end gap-2' }, tombolLatin(tampilkan), tombolArti(tampilkan)),
     kartu,
     d.audio ? '' : el('p', { class: 'catatan mt-3' }, tr('Doa ini belum ada rekamannya. Yuk, baca bersama Ayah, Ibu, atau Guru.')),
+    d.rekamanSampai ? el('p', { class: 'catatan mt-3' }, tr('Rekamannya baru sampai "{teks}". Lanjutannya dibaca bersama Ayah, Ibu, atau Guru, ya.', { teks: d.rekamanSampai })) : '',
     el('div', { class: 'mt-4 flex gap-3' }, dengarDoa, dengarArti),
     el('div', { class: 'mt-3 flex gap-3' }, pindah(nomor - 1, tr('Sebelumnya'), 'kuning'), pindah(nomor + 1, tr('Berikutnya'), 'kuning')));
   tampilkan();
